@@ -53,6 +53,12 @@ const { class: className = "" } = Astro.props as Props;
     text-align: center;
   }
 
+  /* The component's display rule otherwise overrides the browser's [hidden]
+     default, leaving an empty 18rem loading slot after the article is ready. */
+  .article-load-state[hidden] {
+    display: none !important;
+  }
+
   .article-load-state > [hidden] {
     display: none;
   }

@@ -301,6 +301,15 @@ test("article loading controller guards stale requests and clears timers", async
   assert.match(controller, /article-layout-error/);
 });
 
+test("article loading root is removed from layout after content becomes ready", async () => {
+  const state = await sourceOrEmpty("src/components/article_load_state.astro");
+
+  assert.match(
+    state,
+    /\.article-load-state\[hidden\]\s*\{\s*display:\s*none\s*!important?\s*;?\s*\}/,
+  );
+});
+
 test("markdown rendering reports failures to article loading states", async () => {
   const renderer = await source("src/utils/md-renderer.js");
 
