@@ -337,7 +337,7 @@ test("homepage VHS cassette carousel blends forest cover with Three.js cassettes
   assert.match(index, /<HeroVhsTapes>/);
   assert.match(index, /\/icons\/cover\.jpg/);
   assert.match(index, /type="importmap"/);
-  assert.match(hero, /data-vhs-mode="jcard"/);
+  assert.match(hero, /data-vhs-mode="playback"/);
   assert.match(hero, /vhsTapesCanvas/);
   assert.match(hero, /vhsHead/);
   assert.match(hero, /vhsFoot/);
@@ -348,7 +348,8 @@ test("homepage VHS cassette carousel blends forest cover with Three.js cassettes
   assert.match(hero, /\[SCROLL\/DRAG\]/);
   assert.match(hero, /createVhsSleeveTexture/);
   assert.match(hero, /createCassetteShellTexture/);
-  assert.match(hero, /flipToSpread/);
+  assert.match(hero, /openTapeChannel/);
+  assert.match(hero, /triggerVhsStaticTransition/);
   assert.match(books, /FROSTED_BOOKS/);
   for (const id of ["explorer", "builder", "creator", "mixologist"]) {
     assert.match(personas, new RegExp(`id:\\s*["']${id}["']`));

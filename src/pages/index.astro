@@ -131,6 +131,12 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
         cursor: pointer;
         pointer-events: none;
         z-index: 7;
+        transition: opacity 0.22s ease;
+      }
+
+      .arrow-down-wrap.is-vhs-channel-open {
+        opacity: 0;
+        pointer-events: none;
       }
 
       @keyframes arrowBounce {
