@@ -92,7 +92,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
           { opacity: 0, transform: "translate(-50%, 2.4vh)", filter: "blur(8px)" },
           { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
         ],
-        { duration: 1100, delay: 180, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+        { duration: 1100, delay: 180, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
       );
     }
 
@@ -981,14 +981,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const visH = 2 * dist * Math.tan(halfFovRad);
       const visW = visH * aspect;
       const openFullWidth = READ_W * 2.08;
-      const scaleByW = (visW * (w < h ? 0.86 : 0.48)) / openFullWidth;
-      const scaleByH = (visH * 0.60) / (READ_H * 1.08);
-      targetReadScale = Math.max(0.42, Math.min(0.92, Math.min(scaleByW, scaleByH)));
+      const scaleByW = (visW * (w < h ? 0.94 : 0.62)) / openFullWidth;
+      const scaleByH = (visH * 0.72) / (READ_H * 1.08);
+      targetReadScale = Math.max(0.42, Math.min(1.15, Math.min(scaleByW, scaleByH)));
 
       targetReadPos
         .copy(camera.position)
         .addScaledVector(tempForward, dist)
-        .addScaledVector(tempUp, w < h ? -0.10 : 0.05);
+        .addScaledVector(tempUp, w < h ? -0.08 : 0.01);
       targetReadQuat.copy(camera.quaternion).multiply(tiltQuat);
     }
 
@@ -1479,7 +1479,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     left: 50%;
     top: 21vh;
     transform: translateX(-50%);
-    z-index: 3;
+    z-index: 1;
     width: max-content;
     max-width: 90vw;
     text-align: center;
@@ -1489,8 +1489,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
   .fb-stage[data-reader-state="open"] .fb-tagline,
   .fb-stage[data-reader-state="opening"] .fb-tagline {
-    opacity: 0.22;
-    transform: translate(-50%, -1.6vh);
+    opacity: 0 !important;
+    transform: translate(-50%, -1.8vh);
   }
 
   .fb-tagline :global(.cover-tittle) {
