@@ -2557,7 +2557,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   .vhs-tagline {
     position: absolute;
     left: 50%;
-    top: calc(3.6vh + 62px);
+    top: clamp(128px, 16.8vh, 182px);
     transform: translateX(-50%);
     z-index: 3;
     width: max-content;
@@ -2594,7 +2594,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   .vhs-caption {
     position: absolute;
     left: 50%;
-    bottom: calc(3.6vh + 52px);
+    bottom: clamp(104px, 12.6vh, 146px);
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
@@ -3277,11 +3277,11 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     }
 
     .vhs-tagline {
-      top: calc(3.8vh + 54px);
+      top: calc(3.8vh + 78px);
     }
 
     .vhs-caption {
-      bottom: calc(3.8vh + 44px);
+      bottom: calc(3.8vh + 64px);
     }
 
     .vhs-cap-summary {
