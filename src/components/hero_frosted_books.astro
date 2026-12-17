@@ -567,26 +567,52 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return clone;
     }
 
-    // 1. 定义向右下角深凹垂落、中间极度靠近左下角的三次贝塞尔挂绳曲线
+    // 1. 定义向右下角深凹垂落、两端隐入深处雾林的三次贝塞尔暗雾丝线
     const cordCurve = new THREE.CubicBezierCurve3(
-      new THREE.Vector3(-4.55, 1.05, 0.15),
-      new THREE.Vector3(-3.35, -2.55, -0.2),
-      new THREE.Vector3(1.15, -1.25, -0.22),
-      new THREE.Vector3(4.55, -0.22, 0.2),
+      new THREE.Vector3(-4.65, 1.02, -1.35),
+      new THREE.Vector3(-3.25, -2.52, 0.22),
+      new THREE.Vector3(1.15, -1.24, 0.18),
+      new THREE.Vector3(4.65, -0.22, -1.28),
     );
 
+    function createCordAlphaTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 4;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        const grad = ctx.createLinearGradient(0, 0, 512, 0);
+        grad.addColorStop(0.0, "rgb(0, 0, 0)");
+        grad.addColorStop(0.09, "rgb(0, 0, 0)");
+        grad.addColorStop(0.18, "rgb(110, 110, 110)");
+        grad.addColorStop(0.5, "rgb(142, 142, 142)");
+        grad.addColorStop(0.84, "rgb(110, 110, 110)");
+        grad.addColorStop(0.93, "rgb(0, 0, 0)");
+        grad.addColorStop(1.0, "rgb(0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 4);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
     const CORD_SEGMENTS = 140;
-    const cordGeo = new THREE.TubeGeometry(cordCurve, CORD_SEGMENTS, 0.012, 6, false);
+    const cordGeo = new THREE.TubeGeometry(cordCurve, CORD_SEGMENTS, 0.0058, 6, false);
     const cordBasePositions = Float32Array.from(cordGeo.attributes.position.array);
     const cordUVs = cordGeo.attributes.uv;
+    const cordAlphaTex = createCordAlphaTexture();
     const cordMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdbe6f2,
-      emissive: 0x3b4d5e,
-      emissiveIntensity: 0.4,
-      metalness: 0.35,
-      roughness: 0.35,
+      color: 0x7a8a99,
+      emissive: 0x16202a,
+      emissiveIntensity: 0.12,
+      metalness: 0.52,
+      roughness: 0.36,
       transparent: true,
-      opacity: 0.78,
+      alphaMap: cordAlphaTex,
+      depthWrite: false,
+      opacity: 0.56,
     });
     const cordMesh = new THREE.Mesh(cordGeo, cordMat);
     scene.add(cordMesh);
@@ -614,14 +640,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     });
 
     const hangBookGeo = new THREE.BoxGeometry(HANG_BOOK_W, HANG_BOOK_H, HANG_BOOK_D);
-    // 微型穿线金属挂环（固定在绳子挂点上，选中取下时挂环留在绳子上等待挂回）
-    const eyeletGeo = new THREE.TorusGeometry(0.024, 0.0055, 8, 18);
+    // 微型烟灰金属挂环（压低亮度融入森林暗影）
+    const eyeletGeo = new THREE.TorusGeometry(0.019, 0.0042, 8, 18);
     const eyeletMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.75,
-      roughness: 0.25,
+      color: 0x94a3b8,
+      metalness: 0.65,
+      roughness: 0.34,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.52,
     });
 
     const books = [];
@@ -1281,8 +1307,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const baseOpacity = 0.94 - shelfDim * 0.60;
       foreEdgeMat.opacity = baseOpacity;
       topBottomMat.opacity = baseOpacity;
-      cordMat.opacity = 0.78 - shelfDim * 0.45;
-      eyeletMat.opacity = 0.85 - shelfDim * 0.45;
+      cordMat.opacity = 0.56 - shelfDim * 0.38;
+      eyeletMat.opacity = 0.52 - shelfDim * 0.32;
 
       // 实时逐顶点波动整根穿书细线（无内存分配）
       if (!reducedMotion) {
