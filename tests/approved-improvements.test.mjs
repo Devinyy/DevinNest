@@ -327,3 +327,16 @@ test("request handling checks HTTP status before content type parsing", async ()
   assert.match(request, /retry\(methodInstance/);
   assert.match(request, /cacheFor/);
 });
+
+test("homepage A24 frosted 3D vinyl carousel blends forest cover with 4 interactive discs", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_frosted_vinyl.astro");
+  const vinyls = await source("src/data/frosted_vinyls.ts");
+
+  assert.match(index, /<HeroFrostedVinyl>/);
+  assert.match(index, /\/icons\/cover\.jpg/);
+  assert.match(index, /type="importmap"/);
+  assert.match(hero, /frostedVinylCanvas/);
+  assert.match(hero, /createVinylTexture/);
+  assert.match(vinyls, /FROSTED_VINYLS/);
+});

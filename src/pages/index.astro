@@ -1,5 +1,6 @@
 ---
 import App from "../components/app.astro";
+import HeroFrostedVinyl from "../components/hero_frosted_vinyl.astro";
 import { Image as AstroImage } from "astro:assets";
 
 const siteUrl = Astro.site?.toString() || "https://devinnest.top/";
@@ -46,6 +47,20 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       href="/favicons/favicon-16x16.png"
     />
     <link rel="manifest" href="/favicons/site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Display&display=swap"
+      rel="stylesheet"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
     <style>
       @font-face {
         font-family: "MaokenZhuyuanTi";
@@ -78,25 +93,27 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       }
       .cover-img {
         position: absolute;
+        top: 0;
         left: 0;
         width: 100%;
-        height: 100vh;
+        height: 100%;
+        object-fit: cover;
         overflow: hidden;
       }
       .cover-tittle {
-        z-index: 9999;
-        font-size: xx-large;
+        z-index: 5;
+        font-size: 12px;
         color: #fff;
         text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
       }
       .arrow-down {
         position: absolute;
-        bottom: 20px;
-        width: 72px;
-        height: 48px;
+        bottom: 16px;
+        width: 64px;
+        height: 42px;
         animation: arrowBounce 1.6s ease-in-out infinite;
         will-change: transform, opacity;
-        filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45));
       }
 
       /* 点击区域容器：更大的可点击范围，居中放置 */
@@ -105,13 +122,13 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
         bottom: 0;
         left: 0;
         width: 100%;
-        height: calc(120px + var(--safe-extra));
+        height: calc(74px + var(--safe-extra));
         
         display: flex;
         justify-content: center;
         align-items: flex-end;
         cursor: pointer;
-        z-index: 10;
+        z-index: 6;
       }
 
       @keyframes arrowBounce {
@@ -146,7 +163,7 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       @media (max-width: 767px) {
         .index-content {
           height: 100dvh; /* 避免 iOS 导航栏占位问题 */
-          padding: 0 16px;
+          padding: 0;
         }
         .index-content .cover-img {
           width: 100%;
@@ -191,7 +208,9 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
     <div class="index-content"> 
       <AstroImage class="cover-img"
         src="/icons/cover.jpg" width={1920} height={1080} alt="" />
-      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      <HeroFrostedVinyl>
+        <p slot="headline" class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      </HeroFrostedVinyl>
       <div class="arrow-down-wrap" aria-label="Scroll down" role="button" tabindex="0">
         <AstroImage class="arrow-down"
           src="/icons/double-down.png" width={72} height={48} alt="" />

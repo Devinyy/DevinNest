@@ -1,0 +1,805 @@
+---
+import { FROSTED_VINYLS } from "../data/frosted_vinyls";
+
+const vinylJson = JSON.stringify(FROSTED_VINYLS);
+const initial = FROSTED_VINYLS[0];
+---
+
+<div id="frostedVinylStage" class="fv-stage" aria-label="Devin's Nest 3D 磨砂黑胶唱片首页">
+  <!-- 晨雾森林氛围融合层（保留上半部分透亮晨雾，底部渐隐衔接 Bento） -->
+  <div class="fv-forest-tint" aria-hidden="true"></div>
+
+  <!-- 顶部居中站点副标（保留原有核心文案且避开右上 GitHub 角标） -->
+  <div class="fv-top-tagline">
+    <slot name="headline">
+      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+    </slot>
+  </div>
+
+  <!-- 左上角 A24 风格编目表（随唱片切换实时联动） -->
+  <aside id="fvMetaPanel" class="fv-meta-panel" aria-live="polite">
+    <div class="fv-meta-eyebrow">DEVIN'S NEST · PRESS & ARCHIVE</div>
+    <h1 id="fvTitle" class="fv-title">
+      <span>{initial.en}</span>
+      <span class="fv-title-zh">· {initial.zh}</span>
+    </h1>
+
+    <dl class="fv-table">
+      <div class="fv-row">
+        <dt>EDITION</dt>
+        <dd id="fvEdition">{initial.edition}</dd>
+      </div>
+      <div class="fv-row">
+        <dt>FOCUS</dt>
+        <dd id="fvFocus">{initial.focus}</dd>
+      </div>
+      <div class="fv-row">
+        <dt>WORKS</dt>
+        <dd id="fvWorks">{initial.works}</dd>
+      </div>
+    </dl>
+
+    <div class="fv-actions">
+      <a
+        id="fvCtaLink"
+        href={initial.href}
+        data-scroll-anchor={initial.href.startsWith("#") ? initial.href : undefined}
+        class="fv-cta-btn"
+        style={`background: ${initial.accent};`}
+      >
+        {initial.ctaText}
+      </a>
+      <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer" class="fv-sec-link">
+        GitHub ↗
+      </a>
+    </div>
+  </aside>
+
+  <!-- Three.js 全屏透明 WebGL Canvas（z 2） -->
+  <canvas id="frostedVinylCanvas" class="fv-canvas" aria-hidden="true"></canvas>
+
+  <!-- 底部引言 + A24 风格苹果磨砂悬浮 Dock（z 6） -->
+  <div class="fv-bottom-chrome">
+    <p id="fvQuote" class="fv-quote">{initial.quote}</p>
+
+    <div class="fv-dock" role="tablist" aria-label="唱片维度切换">
+      <span class="fv-dock-brand">Devin</span>
+      <span class="fv-dock-sep" aria-hidden="true"></span>
+      {
+        FROSTED_VINYLS.map((item, idx) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={idx === 0 ? "true" : "false"}
+            data-vinyl-idx={idx}
+            class={`fv-dock-item ${idx === 0 ? "is-active" : ""}`}
+          >
+            <span>{item.zh}</span>
+            <span class="fv-dock-dot" style={`background: ${item.accent};`}></span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script id="frosted-vinyls-data" type="application/json" is:inline set:html={vinylJson}></script>
+
+<script type="module" is:inline>
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const dataEl = document.getElementById("frosted-vinyls-data");
+  const rootEl = document.getElementById("frostedVinylStage");
+  const canvasEl = document.getElementById("frostedVinylCanvas");
+
+  if (dataEl && rootEl && canvasEl) {
+    const specs = JSON.parse(dataEl.textContent || "[]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const titleEl = document.getElementById("fvTitle");
+    const editionEl = document.getElementById("fvEdition");
+    const focusEl = document.getElementById("fvFocus");
+    const worksEl = document.getElementById("fvWorks");
+    const ctaEl = document.getElementById("fvCtaLink");
+    const quoteEl = document.getElementById("fvQuote");
+    const dockBtns = Array.from(rootEl.querySelectorAll(".fv-dock-item"));
+
+    let activeIndex = 0;
+
+    function updateMetaUI(idx) {
+      const spec = specs[idx];
+      if (!spec) return;
+      if (titleEl) {
+        titleEl.innerHTML = `<span>${spec.en}</span> <span class="fv-title-zh">· ${spec.zh}</span>`;
+      }
+      if (editionEl) editionEl.textContent = spec.edition;
+      if (focusEl) focusEl.textContent = spec.focus;
+      if (worksEl) worksEl.textContent = spec.works;
+      if (quoteEl) quoteEl.textContent = spec.quote;
+      if (ctaEl) {
+        ctaEl.textContent = spec.ctaText;
+        ctaEl.setAttribute("href", spec.href);
+        ctaEl.style.background = spec.accent;
+        if (spec.href.startsWith("#")) {
+          ctaEl.setAttribute("data-scroll-anchor", spec.href);
+        } else {
+          ctaEl.removeAttribute("data-scroll-anchor");
+        }
+      }
+      dockBtns.forEach((btn, bIdx) => {
+        const isActive = bIdx === idx;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-selected", String(isActive));
+      });
+    }
+
+    rootEl.addEventListener("click", (event) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (!target) return;
+
+      const dockBtn = target.closest("[data-vinyl-idx]");
+      if (dockBtn) {
+        const nextIdx = Number(dockBtn.getAttribute("data-vinyl-idx"));
+        if (!Number.isNaN(nextIdx)) {
+          activeIndex = ((nextIdx % specs.length) + specs.length) % specs.length;
+          updateMetaUI(activeIndex);
+        }
+        return;
+      }
+
+      const anchor = target.closest("[data-scroll-anchor]");
+      if (anchor) {
+        const selector = anchor.getAttribute("data-scroll-anchor");
+        const dest = selector ? document.querySelector(selector) : null;
+        if (dest) {
+          event.preventDefault();
+          dest.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+
+    // Three.js WebGL 磨砂黑胶唱片舞台
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.85;
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.5);
+    keyLight.position.set(-3.5, 5.5, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xb9d6ff, 1.5);
+    rimLight.position.set(5.5, 3, -3);
+    scene.add(rimLight);
+
+    scene.add(new THREE.AmbientLight(0xd8e4f0, 0.3));
+
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+    camera.position.set(0, 0.12, 6.9);
+    camera.lookAt(0, -0.04, 0);
+
+    function updateSize() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      camera.fov = w < 760 ? 39 : 27;
+      camera.updateProjectionMatrix();
+    }
+    updateSize();
+    window.addEventListener("resize", updateSize);
+
+    // 绘制磨砂亚克力黑胶盘面纹理（同心微沟槽 + 苹果磨砂玻璃质感 + 环绕文字）
+    function createVinylTexture(spec) {
+      const S = 1024;
+      const c = document.createElement("canvas");
+      c.width = S;
+      c.height = S;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      const cx = S / 2;
+      const cy = S / 2;
+
+      ctx.clearRect(0, 0, S, S);
+
+      // 外圈半透明烟熏磨砂盘面（透出晨雾森林）
+      const radial = ctx.createRadialGradient(cx, cy, 160, cx, cy, 495);
+      radial.addColorStop(0, "rgba(22, 26, 32, 0.88)");
+      radial.addColorStop(0.55, "rgba(14, 18, 24, 0.78)");
+      radial.addColorStop(0.92, "rgba(20, 25, 32, 0.84)");
+      radial.addColorStop(1, "rgba(255, 255, 255, 0.25)");
+      ctx.fillStyle = radial;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 495, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 斜向苹果光泽高光扇区（模拟各向异性拉丝与光学盘反光）
+      for (let a = 0; a < 2; a += 1) {
+        const ang = a * Math.PI + 0.55;
+        const gx1 = cx + Math.cos(ang) * 480;
+        const gy1 = cy + Math.sin(ang) * 480;
+        const sheen = ctx.createLinearGradient(cx, cy, gx1, gy1);
+        sheen.addColorStop(0, "rgba(255,255,255,0)");
+        sheen.addColorStop(0.45, `${spec.accent}18`);
+        sheen.addColorStop(0.75, "rgba(255,255,255,0.12)");
+        sheen.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = sheen;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 490, ang - 0.38, ang + 0.38);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 精细同心唱片音轨沟槽
+      for (let r = 195; r < 486; r += 4) {
+        const alpha = r % 24 === 0 ? 0.14 : 0.055;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 主题色细微点缀外环
+      ctx.strokeStyle = `${spec.accent}77`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 466, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 盘面印字（上下弧区对称印刷）
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.font = '400 54px "Libre Caslon Display", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.fillText(spec.en.toUpperCase(), cx, cy - 265);
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = "600 22px Inter, sans-serif";
+      ctx.fillText(`${spec.index} · ${spec.zh} · DEVIN'S NEST`, cx, cy + 295);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createLabelTexture(spec) {
+      const S = 512;
+      const c = document.createElement("canvas");
+      c.width = S;
+      c.height = S;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      const cx = S / 2;
+      const cy = S / 2;
+      const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 256);
+      grad.addColorStop(0, "#1c2026");
+      grad.addColorStop(1, "#0f1217");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, S, S);
+
+      ctx.strokeStyle = spec.accent;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 210, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = "700 40px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(spec.index, cx, cy - 118);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '400 38px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText(spec.zh, cx, cy + 142);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const outerDiscGeo = new THREE.RingGeometry(0.45, 1.52, 96, 1);
+    const hubRingGeo = new THREE.RingGeometry(0.34, 0.45, 64, 1);
+    const labelRingGeo = new THREE.RingGeometry(0.09, 0.34, 64, 1);
+    const rimGeo = new THREE.CylinderGeometry(1.52, 1.52, 0.028, 96, 1, true);
+    rimGeo.rotateX(Math.PI / 2);
+
+    const metallicHubMat = new THREE.MeshStandardMaterial({
+      color: 0xd4dae2,
+      metalness: 0.92,
+      roughness: 0.2,
+      side: THREE.DoubleSide,
+      envMapIntensity: 1.15,
+    });
+
+    const discs = [];
+    const hitTargets = [];
+
+    for (let i = 0; i < specs.length; i += 1) {
+      const spec = specs[i];
+      const group = new THREE.Group();
+      const spinGroup = new THREE.Group();
+
+      const discMat = new THREE.MeshPhysicalMaterial({
+        map: createVinylTexture(spec),
+        transparent: true,
+        opacity: 0.92,
+        roughness: 0.24,
+        metalness: 0.12,
+        clearcoat: 0.95,
+        clearcoatRoughness: 0.14,
+        side: THREE.DoubleSide,
+        envMapIntensity: 1.0,
+      });
+
+      const discMesh = new THREE.Mesh(outerDiscGeo, discMat);
+      discMesh.userData.vinylIdx = i;
+      hitTargets.push(discMesh);
+
+      const hubMesh = new THREE.Mesh(hubRingGeo, metallicHubMat);
+      hubMesh.position.z = 0.016;
+      hubMesh.userData.vinylIdx = i;
+      hitTargets.push(hubMesh);
+
+      const labelMesh = new THREE.Mesh(
+        labelRingGeo,
+        new THREE.MeshStandardMaterial({
+          map: createLabelTexture(spec),
+          roughness: 0.45,
+          metalness: 0.15,
+          side: THREE.DoubleSide,
+          envMapIntensity: 0.7,
+        }),
+      );
+      labelMesh.position.z = 0.019;
+      labelMesh.userData.vinylIdx = i;
+      hitTargets.push(labelMesh);
+
+      const rimMesh = new THREE.Mesh(
+        rimGeo,
+        new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(spec.accent),
+          transparent: true,
+          opacity: 0.42,
+          roughness: 0.2,
+          clearcoat: 0.9,
+        }),
+      );
+
+      spinGroup.add(discMesh, hubMesh, labelMesh, rimMesh);
+      group.add(spinGroup);
+      scene.add(group);
+
+      discs.push({
+        i,
+        spec,
+        group,
+        spinGroup,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        scale: 1,
+        rotY: 0,
+      });
+    }
+
+    // 交互：光标 3D 微倾、点击两侧唱片切换、点击中央唱片进入板块
+    let normPointerX = 0;
+    let normPointerY = 0;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        const w = window.innerWidth || 1;
+        const h = window.innerHeight || 1;
+        normPointerX = (e.clientX / w - 0.5) * 2;
+        normPointerY = (e.clientY / h - 0.5) * 2;
+      },
+      { passive: true },
+    );
+
+    rootEl.addEventListener("click", (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest("a, button")) return;
+      const rect = canvasEl.getBoundingClientRect();
+      ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(hitTargets, false);
+      if (hits.length === 0) return;
+
+      const clickedIdx = hits[0].object.userData.vinylIdx;
+      if (typeof clickedIdx !== "number") return;
+
+      if (clickedIdx !== activeIndex) {
+        activeIndex = clickedIdx;
+        updateMetaUI(activeIndex);
+      } else {
+        const href = specs[activeIndex].href;
+        if (href.startsWith("#")) {
+          document.querySelector(href)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          window.location.href = href;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        activeIndex = (activeIndex + 1) % specs.length;
+        updateMetaUI(activeIndex);
+      } else if (e.key === "ArrowLeft") {
+        activeIndex = (activeIndex - 1 + specs.length) % specs.length;
+        updateMetaUI(activeIndex);
+      }
+    });
+
+    // 帧循环：A24 式平滑 3D 轮播 + 黑胶慢速自转 + 光标倾角
+    let lastMs = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden || window.scrollY > (rootEl.clientHeight || window.innerHeight) + 60) {
+        lastMs = now;
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastMs) / 1000));
+      lastMs = now;
+      const lerpAlpha = reducedMotion ? 1 : 1 - Math.exp(-7.5 * dt);
+      const isNarrow = (rootEl.clientWidth || window.innerWidth) < 760;
+
+      for (let i = 0; i < discs.length; i += 1) {
+        const disc = discs[i];
+        // 计算相对于当前选中唱片的环形偏移 (-1, 0, +1, +2)
+        let rel = i - activeIndex;
+        if (rel > specs.length / 2) rel -= specs.length;
+        if (rel < -specs.length / 2) rel += specs.length;
+
+        const isCenter = rel === 0;
+        const targetX = isNarrow ? rel * 2.15 : rel * 2.48;
+        const targetY = isCenter ? (isNarrow ? -0.06 : 0.02) : (isNarrow ? -0.22 : -0.14);
+        const targetZ = isCenter ? 0.65 : -Math.abs(rel) * 1.45;
+        const targetScale = isCenter ? (isNarrow ? 0.72 : 0.76) : Math.abs(rel) === 1 ? 0.46 : 0.22;
+        const targetRotY = isCenter ? -0.12 + normPointerX * 0.26 : -rel * 0.34;
+        const targetRotX = isCenter ? 0.1 + normPointerY * 0.18 : 0.08;
+
+        disc.posX += (targetX - disc.posX) * lerpAlpha;
+        disc.posY += (targetY - disc.posY) * lerpAlpha;
+        disc.posZ += (targetZ - disc.posZ) * lerpAlpha;
+        disc.scale += (targetScale - disc.scale) * lerpAlpha;
+        disc.rotY += (targetRotY - disc.rotY) * lerpAlpha;
+
+        disc.group.position.set(disc.posX, disc.posY, disc.posZ);
+        disc.group.scale.setScalar(disc.scale);
+        disc.group.rotation.y = disc.rotY;
+        disc.group.rotation.x += (targetRotX - disc.group.rotation.x) * lerpAlpha;
+        disc.group.visible = Math.abs(rel) <= 1.5 || disc.scale > 0.28;
+
+        // 中心唱片优雅慢转，模拟黑胶播放感
+        if (!reducedMotion) {
+          disc.spinGroup.rotation.z -= (isCenter ? 0.22 : 0.06) * dt;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  }
+</script>
+
+<style>
+  .fv-stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .fv-forest-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 12, 16, 0.24) 0%,
+      rgba(10, 14, 18, 0.10) 40%,
+      rgba(10, 14, 18, 0.28) 70%,
+      rgba(9, 11, 15, 0.82) 91%,
+      rgba(9, 11, 15, 0.96) 100%
+    );
+  }
+
+  .fv-top-tagline {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: none;
+    text-align: center;
+    max-width: 60vw;
+  }
+
+  .fv-top-tagline :global(.cover-tittle) {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  /* A24 风格左上角编目信息区 */
+  .fv-meta-panel {
+    position: absolute;
+    left: clamp(20px, 3.2vw, 48px);
+    top: clamp(24px, 3.6vh, 42px);
+    z-index: 5;
+    width: clamp(240px, 24vw, 330px);
+    color: #fff;
+  }
+
+  .fv-meta-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: rgba(255, 255, 255, 0.58);
+    margin-bottom: 6px;
+  }
+
+  .fv-title {
+    margin: 0 0 12px;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(24px, 2.3vw, 34px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+
+  :global(.fv-title-zh) {
+    font-size: 0.68em;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .fv-table {
+    margin: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .fv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 11px;
+  }
+
+  .fv-row dt {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+  }
+
+  .fv-row dd {
+    margin: 0;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.92);
+    font-weight: 500;
+  }
+
+  .fv-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .fv-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 15px;
+    border-radius: 9999px;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .fv-cta-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .fv-sec-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(16, 20, 24, 0.36);
+    backdrop-filter: blur(12px);
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 12px;
+    text-decoration: none;
+    transition: background 0.2s ease;
+  }
+  .fv-sec-link:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .fv-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
+  }
+
+  /* 底部引言 + A24 磨砂悬浮 Dock */
+  .fv-bottom-chrome {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: 92vw;
+  }
+
+  .fv-quote {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: clamp(13px, 1.15vw, 17px);
+    color: rgba(255, 255, 255, 0.88);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    text-align: center;
+  }
+
+  .fv-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 9999px;
+    background: rgba(16, 20, 26, 0.62);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 14px 32px rgba(0, 0, 0, 0.48);
+  }
+
+  .fv-dock-brand {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 14px;
+    color: #fff;
+    padding: 0 8px 0 6px;
+  }
+
+  .fv-dock-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    margin-right: 2px;
+  }
+
+  .fv-dock-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .fv-dock-item:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .fv-dock-item.is-active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .fv-dock-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .fv-dock-item.is-active .fv-dock-dot {
+    opacity: 1;
+  }
+
+  @media (max-width: 760px) {
+    .fv-stage {
+      height: 100dvh;
+    }
+
+    .fv-top-tagline {
+      display: none;
+    }
+
+    .fv-meta-panel {
+      left: 16px;
+      right: 68px;
+      top: 18px;
+      width: auto;
+    }
+
+    .fv-title {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .fv-row {
+      padding: 4px 0;
+      font-size: 10px;
+    }
+
+    .fv-actions {
+      margin-top: 10px;
+    }
+
+    .fv-bottom-chrome {
+      bottom: 64px;
+      gap: 6px;
+    }
+
+    .fv-quote {
+      font-size: 12px;
+    }
+
+    .fv-dock-brand,
+    .fv-dock-sep {
+      display: none;
+    }
+
+    .fv-dock-item {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+  }
+</style>
