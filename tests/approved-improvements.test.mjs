@@ -327,3 +327,16 @@ test("request handling checks HTTP status before content type parsing", async ()
   assert.match(request, /retry\(methodInstance/);
   assert.match(request, /cacheFor/);
 });
+
+test("homepage frosted 3D book wave blends forest cover with Three.js glass books", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_frosted_books.astro");
+  const books = await source("src/data/frosted_books.ts");
+
+  assert.match(index, /<HeroFrostedBooks>/);
+  assert.match(index, /\/icons\/cover\.jpg/);
+  assert.match(index, /type="importmap"/);
+  assert.match(hero, /frostedBooksCanvas/);
+  assert.match(hero, /createFrostedCoverTexture/);
+  assert.match(books, /FROSTED_BOOKS/);
+});

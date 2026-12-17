@@ -1,0 +1,822 @@
+---
+import { FROSTED_BOOKS } from "../data/frosted_books";
+
+const booksJson = JSON.stringify(FROSTED_BOOKS);
+---
+
+<div id="frostedBooksStage" class="fb-stage" aria-label="Devin's Nest 磨砂玻璃 3D 书浪首页">
+  <!-- 晨雾森林氛围融合层（保留上半部分透亮晨雾，仅在底部自然渐隐衔接 Bento） -->
+  <div class="fb-forest-tint" aria-hidden="true"></div>
+
+  <!-- 顶部苹果风轻量磨砂导航（z 5） -->
+  <header id="fbNav" class="fb-nav">
+    <div class="fb-nav-left">
+      <a href="/" class="fb-brand" aria-label="Devin's Nest 首页">
+        <span class="fb-brand-tile" aria-hidden="true">
+          <span class="fb-brand-bar"></span>
+        </span>
+        <span class="fb-brand-text">
+          <span class="fb-brand-name">Devin's Nest</span>
+          <span class="fb-brand-sub">digital garden</span>
+        </span>
+      </a>
+
+      <nav class="fb-center-links" aria-label="主导航">
+        <a href="/bloglist" class="fb-nav-link">博客</a>
+        <a href="/fragmentlist" class="fb-nav-link">日常</a>
+        <a href="/cocktail" class="fb-nav-link">调酒本</a>
+        <a href="#personal-projects" data-scroll-anchor="#personal-projects" class="fb-nav-link">项目</a>
+      </nav>
+    </div>
+
+    <div class="fb-nav-right">
+      <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer" class="fb-nav-link fb-github-link">
+        GitHub
+      </a>
+      <a href="#latest-articles" data-scroll-anchor="#latest-articles" class="fb-pill-btn">
+        开始阅读
+      </a>
+    </div>
+  </header>
+
+  <!-- 巨型衬线词标 + 副标（z 1） -->
+  <h1 id="fbWordmark" class="fb-wordmark">Devin's Nest</h1>
+
+  <div id="fbTagline" class="fb-tagline">
+    <slot name="headline">
+      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+    </slot>
+  </div>
+
+  <!-- 快捷分类行（z 1，升起的磨砂玻璃书会从其前方优雅掠过） -->
+  <nav id="fbLinkRow" class="fb-link-row" aria-label="站内快捷分类">
+    <a href="#latest-articles" data-scroll-anchor="#latest-articles">最新文章</a>
+    <a href="#personal-projects" data-scroll-anchor="#personal-projects">个人项目</a>
+    <a href="/bloglist">博客归档</a>
+    <a href="/fragmentlist">日常碎片</a>
+    <a href="/cocktail">调酒配方本</a>
+    <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer">开源仓库</a>
+  </nav>
+
+  <!-- Three.js 透明 WebGL Canvas（z 2） -->
+  <canvas id="frostedBooksCanvas" class="fb-canvas" aria-hidden="true"></canvas>
+
+  <!-- 悬停磨砂书提示胶囊（z 5） -->
+  <div id="fbHoverHint" class="fb-hover-hint" aria-live="polite">
+    <span class="fb-hover-dot"></span>
+    <span id="fbHoverText">移动鼠标唤醒磨砂书浪 · 点击任意书本直达对应板块</span>
+  </div>
+</div>
+
+<script id="frosted-books-data" type="application/json" is:inline set:html={booksJson}></script>
+
+<script type="module" is:inline>
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const dataEl = document.getElementById("frosted-books-data");
+  const rootEl = document.getElementById("frostedBooksStage");
+  const canvasEl = document.getElementById("frostedBooksCanvas");
+  const hoverHintEl = document.getElementById("fbHoverHint");
+  const hoverTextEl = document.getElementById("fbHoverText");
+
+  if (dataEl && rootEl && canvasEl) {
+    const specs = JSON.parse(dataEl.textContent || "[]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // 1. UI 进场动画
+    const wordmarkEl = document.getElementById("fbWordmark");
+    const taglineEl = document.getElementById("fbTagline");
+    const navEl = document.getElementById("fbNav");
+    const linkRowEl = document.getElementById("fbLinkRow");
+
+    if (!reducedMotion) {
+      wordmarkEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 3.5vh)", filter: "blur(12px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1300, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+      taglineEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 2vh)", filter: "blur(8px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1050, delay: 360, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+      navEl?.animate(
+        [
+          { opacity: 0, transform: "translateY(-1.2vh)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 900, delay: 600, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+      linkRowEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 1.2vh)" },
+          { opacity: 1, transform: "translate(-50%, 0)" },
+        ],
+        { duration: 900, delay: 760, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+    }
+
+    rootEl.addEventListener("click", (event) => {
+      const anchor = event.target instanceof HTMLElement ? event.target.closest("[data-scroll-anchor]") : null;
+      if (anchor) {
+        const selector = anchor.getAttribute("data-scroll-anchor");
+        const dest = selector ? document.querySelector(selector) : null;
+        if (dest) {
+          event.preventDefault();
+          dest.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+
+    // 2. Three.js 场景（透明画布叠加在晨雾森林上）
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.72;
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.3);
+    keyLight.position.set(-4, 6, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbcd4ff, 1.35);
+    rimLight.position.set(6, 3.5, -3.5);
+    scene.add(rimLight);
+
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.28));
+
+    const camera = new THREE.PerspectiveCamera(19.5, 1, 0.1, 100);
+    camera.position.set(3.4, 2.05, 7.2);
+    camera.lookAt(-1.25, 0.02, -0.5);
+
+    function updateSize() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      camera.fov = w < h ? 38 : 19.5;
+      camera.updateProjectionMatrix();
+    }
+    updateSize();
+    window.addEventListener("resize", updateSize);
+
+    // 3. 程序化书页纹理 + Apple 磨砂玻璃书封纹理
+    function createPageTexture(verticalLines) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#e6e2da";
+        ctx.fillRect(0, 0, 256, 256);
+        for (let p = 0; p < 256; p += 2) {
+          const alpha = 0.05 + ((p * 13) % 11) / 100;
+          ctx.fillStyle = `rgba(60, 56, 52, ${alpha.toFixed(2)})`;
+          if (verticalLines) ctx.fillRect(p, 0, 1, 256);
+          else ctx.fillRect(0, p, 256, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createFrostedCoverTexture(spec) {
+      const W = 512;
+      const H = 768;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      // 半透明烟熏黑曜石磨砂底，让背后的晨雾松林微微透出
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, "rgba(26, 32, 38, 0.86)");
+      bgGrad.addColorStop(0.55, "rgba(15, 19, 24, 0.82)");
+      bgGrad.addColorStop(1, "rgba(10, 13, 18, 0.90)");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 柔和的角标色磨砂内光晕
+      const glow = ctx.createRadialGradient(W * 0.62, H * 0.42, 20, W * 0.62, H * 0.42, 280);
+      glow.addColorStop(0, `${spec.accent}33`);
+      glow.addColorStop(0.6, `${spec.accent}12`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 苹果风斜向玻璃反光带
+      const sheen = ctx.createLinearGradient(0, 0, W * 0.8, H * 0.5);
+      sheen.addColorStop(0, "rgba(255,255,255,0.14)");
+      sheen.addColorStop(0.45, "rgba(255,255,255,0.03)");
+      sheen.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, W, H);
+
+      // 细腻磨砂颗粒感
+      ctx.fillStyle = "rgba(255,255,255,0.025)";
+      for (let i = 0; i < 900; i += 1) {
+        const rx = ((i * 73) % W);
+        const ry = ((i * 137) % H);
+        ctx.fillRect(rx, ry, 2, 2);
+      }
+
+      // 1px 玻璃内高光边框
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+
+      // 顶部胶囊标签
+      ctx.fillStyle = `${spec.accent}24`;
+      ctx.beginPath();
+      ctx.roundRect(42, 46, 210, 42, 21);
+      ctx.fill();
+      ctx.strokeStyle = `${spec.accent}66`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = "600 18px Inter, system-ui, sans-serif";
+      ctx.fillText(`${spec.code} · ${spec.tag}`, 60, 73);
+
+      // 中央极简同心圆环装饰（呼应苹果空间设计）
+      ctx.strokeStyle = `${spec.accent}44`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(W * 0.54, H * 0.44, 128, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(W * 0.54, H * 0.44, 88, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 底部细分割线
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(42, H - 155);
+      ctx.lineTo(W - 42, H - 155);
+      ctx.stroke();
+
+      // 书名（大号衬线体 + 中文副标题）
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.font = '400 50px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText(spec.title, 42, H - 96);
+
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.font = "500 22px Inter, -apple-system, sans-serif";
+      ctx.fillText(spec.zhTitle, 42, H - 56);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    const foreEdgeTex = createPageTexture(false);
+    const topBottomTex = createPageTexture(true);
+    const foreEdgeMat = new THREE.MeshStandardMaterial({
+      map: foreEdgeTex,
+      roughness: 0.88,
+      transparent: true,
+      opacity: 0.92,
+      envMapIntensity: 0.55,
+    });
+    const topBottomMat = new THREE.MeshStandardMaterial({
+      map: topBottomTex,
+      roughness: 0.88,
+      transparent: true,
+      opacity: 0.92,
+      envMapIntensity: 0.55,
+    });
+
+    // 4. 构建 16 本斜向错落排列的磨砂玻璃 3D 精装书
+    const bookGeo = new THREE.BoxGeometry(1.06, 1.58, 0.22);
+    const books = [];
+    const meshesForRaycast = [];
+
+    for (let i = 0; i < specs.length; i += 1) {
+      const spec = specs[i];
+      const coverTex = createFrostedCoverTexture(spec);
+
+      const spineMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(spec.spine),
+        roughness: 0.35,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.22,
+        transparent: true,
+        opacity: 0.9,
+        envMapIntensity: 0.75,
+      });
+
+      const coverMat = new THREE.MeshPhysicalMaterial({
+        map: coverTex,
+        roughness: 0.26,
+        metalness: 0.06,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.16,
+        transparent: true,
+        opacity: 0.92,
+        envMapIntensity: 0.95,
+      });
+
+      const backMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(spec.spine),
+        roughness: 0.45,
+        transparent: true,
+        opacity: 0.88,
+        envMapIntensity: 0.65,
+      });
+
+      const mesh = new THREE.Mesh(bookGeo, [
+        foreEdgeMat,
+        spineMat,
+        topBottomMat,
+        topBottomMat,
+        coverMat,
+        backMat,
+      ]);
+      mesh.userData.bookIndex = i;
+      mesh.userData.spec = spec;
+      meshesForRaycast.push(mesh);
+
+      const startY = reducedMotion ? 0 : -3;
+      mesh.position.set(0, startY, 0);
+
+      const group = new THREE.Group();
+      group.position.set(1.62 + i * -0.56, -1.04, 0.84 + i * -0.22);
+      group.rotation.y = 0.33;
+      group.add(mesh);
+      scene.add(group);
+
+      books.push({ i, spec, group, mesh, y: startY, vy: 0, z: 0, vz: 0 });
+    }
+
+    // 5. 指针波浪 + Raycasting 悬停提示与点击直达
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerInside = false;
+    let lastPointerMoveAt = performance.now();
+    let hoveredBook = null;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    function updateHoveredBook(clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(meshesForRaycast, false);
+      const hitMesh = hits.length > 0 ? hits[0].object : null;
+      const spec = hitMesh?.userData?.spec || null;
+
+      if (spec !== hoveredBook) {
+        hoveredBook = spec;
+        if (hoverTextEl && hoverHintEl) {
+          if (spec) {
+            hoverTextEl.textContent = `${spec.code} · ${spec.title}（${spec.zhTitle}）— 点击进入 ↗`;
+            hoverHintEl.classList.add("is-highlighted");
+          } else {
+            hoverTextEl.textContent = "移动鼠标唤醒磨砂书浪 · 点击任意书本直达对应板块";
+            hoverHintEl.classList.remove("is-highlighted");
+          }
+        }
+      }
+    }
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        pointerInside = true;
+        lastPointerMoveAt = performance.now();
+        updateHoveredBook(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+
+    rootEl.addEventListener("click", (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest("a, button")) return;
+      updateHoveredBook(e.clientX, e.clientY);
+      if (!hoveredBook) return;
+      const href = hoveredBook.href;
+      if (href.startsWith("#")) {
+        const dest = document.querySelector(href);
+        if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (href.startsWith("http")) {
+        window.open(href, "_blank", "noopener,noreferrer");
+      } else {
+        window.location.href = href;
+      }
+    });
+
+    document.addEventListener("mouseleave", () => {
+      pointerInside = false;
+    });
+    window.addEventListener("blur", () => {
+      pointerInside = false;
+    });
+
+    const projVec = new THREE.Vector3();
+    function projectBookPoint(book) {
+      projVec.set(0, 0.1, 0);
+      book.mesh.localToWorld(projVec);
+      projVec.project(camera);
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      return {
+        sx: (projVec.x * 0.5 + 0.5) * w,
+        sy: (-projVec.y * 0.5 + 0.5) * h,
+      };
+    }
+
+    // 6. 帧循环（4-substep 弹簧阻尼）
+    const K = 70;
+    const C = 12.5;
+    let lastFrameMs = performance.now();
+    const startMs = lastFrameMs;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden || window.scrollY > (rootEl.clientHeight || window.innerHeight) + 60) {
+        lastFrameMs = now;
+        return;
+      }
+
+      const rawDt = Math.max(0, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      const dt = Math.min(rawDt, 0.05);
+      const elapsed = (now - startMs) / 1000;
+
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      const s = Math.max(w, h) * 0.095;
+      const s2 = s * s;
+
+      let activePx = pointerX;
+      let activePy = pointerY;
+      let waveActive = pointerInside;
+
+      const idleForMs = now - lastPointerMoveAt;
+      if (isCoarsePointer || idleForMs > 4000) {
+        const pTail = projectBookPoint(books[books.length - 2]);
+        const pFront = projectBookPoint(books[1]);
+        const u = (Math.sin(elapsed * 0.48) + 1) / 2;
+        activePx = pTail.sx + (pFront.sx - pTail.sx) * u;
+        activePy = pTail.sy + (pFront.sy - pTail.sy) * u;
+        waveActive = true;
+      }
+
+      const subDt = dt / 4;
+      for (let idx = 0; idx < books.length; idx += 1) {
+        const book = books[idx];
+        const introReady = reducedMotion || elapsed > 0.22 + (books.length - book.i) * 0.045;
+
+        let targetY = -3;
+        let targetZ = 0;
+        if (introReady) {
+          let lift = 0;
+          if (waveActive && !reducedMotion) {
+            const { sx, sy } = projectBookPoint(book);
+            const dx = sx - activePx;
+            const dy = (sy - activePy) * 0.55;
+            lift = 0.72 * Math.exp(-(dx * dx + dy * dy) / s2);
+          }
+          targetY = lift;
+          targetZ = lift * 0.34;
+        }
+
+        for (let step = 0; step < 4; step += 1) {
+          book.vy += ((targetY - book.y) * K - book.vy * C) * subDt;
+          book.y += book.vy * subDt;
+          book.vz += ((targetZ - book.z) * K - book.vz * C) * subDt;
+          book.z += book.vz * subDt;
+        }
+
+        book.mesh.position.y = book.y;
+        book.mesh.position.z = book.z;
+        book.mesh.rotation.x = -book.vy * 0.012;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  }
+</script>
+
+<style>
+  .fb-stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .fb-forest-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 12, 16, 0.22) 0%,
+      rgba(10, 14, 18, 0.08) 38%,
+      rgba(10, 14, 18, 0.24) 68%,
+      rgba(9, 11, 15, 0.80) 90%,
+      rgba(9, 11, 15, 0.96) 100%
+    );
+  }
+
+  .fb-nav {
+    position: absolute;
+    left: 16vw;
+    right: 16vw;
+    top: 4vh;
+    height: 44px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: max(12px, 0.8vw);
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .fb-nav-left {
+    display: flex;
+    align-items: center;
+  }
+
+  .fb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .fb-brand-tile {
+    position: relative;
+    width: 28px;
+    height: 32px;
+    border-radius: 6px;
+    background: rgba(184, 165, 138, 0.92);
+    backdrop-filter: blur(10px);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .fb-brand-bar {
+    position: absolute;
+    left: 32%;
+    top: 18%;
+    width: 24%;
+    height: 64%;
+    border-radius: 2px;
+    background: #16120d;
+  }
+
+  .fb-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  .fb-brand-name {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-weight: 400;
+    font-size: max(18px, 1.4vw);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .fb-brand-sub {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.68);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .fb-center-links {
+    display: flex;
+    align-items: center;
+    gap: 2vw;
+    margin-left: 5vw;
+    padding: 6px 16px;
+    border-radius: 9999px;
+    background: rgba(16, 20, 24, 0.35);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .fb-nav-link {
+    color: rgba(255, 255, 255, 0.86);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  .fb-nav-link:hover {
+    color: #fff;
+  }
+
+  .fb-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 1.8vw;
+  }
+
+  .fb-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.94);
+    color: #111827;
+    text-decoration: none;
+    border-radius: 9999px;
+    padding: 7px 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .fb-pill-btn:hover {
+    transform: translateY(-1px);
+    background: #fff;
+  }
+
+  .fb-wordmark {
+    --fs: min(26vh, 12.2vw);
+    position: absolute;
+    left: 50%;
+    top: calc(38vh - var(--fs) * 0.8);
+    transform: translateX(-50%);
+    z-index: 1;
+    margin: 0;
+    font: 400 var(--fs) / 1 "Libre Caslon Display", Georgia, serif;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-shadow: 0 8px 34px rgba(0, 0, 0, 0.36);
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .fb-tagline {
+    position: absolute;
+    left: 50%;
+    top: 40vh;
+    transform: translateX(-50%);
+    z-index: 1;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .fb-tagline :global(.cover-tittle) {
+    margin: 0;
+    font-size: max(12px, 0.9vw);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    color: rgba(255, 255, 255, 0.84);
+  }
+
+  .fb-link-row {
+    position: absolute;
+    left: 50%;
+    top: 44.8vh;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8vw;
+    font-size: max(11px, 0.78vw);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .fb-link-row a {
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .fb-link-row a:hover {
+    color: #fff;
+  }
+
+  .fb-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
+  }
+
+  .fb-hover-hint {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    background: rgba(16, 20, 24, 0.62);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    white-space: nowrap;
+    max-width: calc(100vw - 140px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transition: border-color 0.25s ease, color 0.25s ease;
+  }
+
+  .fb-hover-hint.is-highlighted {
+    border-color: rgba(255, 255, 255, 0.36);
+    color: #fff;
+  }
+
+  .fb-hover-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #67e8f9;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 760px) {
+    .fb-stage {
+      height: 100dvh;
+    }
+
+    .fb-nav {
+      left: 5vw;
+      right: max(5vw, 66px);
+      top: 2.5vh;
+      height: auto;
+    }
+
+    .fb-center-links,
+    .fb-github-link {
+      display: none;
+    }
+
+    .fb-wordmark {
+      --fs: 14.5vw;
+      top: 14.5vh;
+    }
+
+    .fb-tagline {
+      top: 24vh;
+    }
+
+    .fb-link-row {
+      top: 30vh;
+      width: 100%;
+      padding: 0 8vw;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12px;
+      white-space: normal;
+      box-sizing: border-box;
+    }
+
+    .fb-hover-hint {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 68px;
+      max-width: 90vw;
+      font-size: 11px;
+    }
+  }
+</style>
