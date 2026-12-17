@@ -1,0 +1,517 @@
+---
+import { HERO_PERSONAS } from "../data/personas";
+---
+
+<div
+  id="heroPersonasStage"
+  class="hero-personas relative z-10 w-full flex-1 flex flex-col justify-between px-4 sm:px-8 lg:px-12 pt-4 pb-16 md:pb-20"
+  data-active-persona="overview"
+>
+  <!-- 动态主题融合层（保持底层森林图暗化透出） -->
+  <div id="heroThemeTint" class="hero-theme-tint" aria-hidden="true"></div>
+
+  <!-- 顶部轻量栏（右侧留出 github-corner 空间） -->
+  <div class="relative z-20 flex flex-wrap items-center justify-between gap-2 pr-14 sm:pr-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img
+        src="/favicons/apple-touch-icon-180x180.png"
+        alt="Devin's Nest"
+        width="32"
+        height="32"
+        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/25 object-cover shadow"
+      />
+      <div class="min-w-0">
+        <span class="text-sm sm:text-base font-semibold tracking-wide text-white drop-shadow">
+          Devin's Nest
+        </span>
+      </div>
+    </div>
+
+    <!-- 维度切换胶囊 -->
+    <div
+      id="heroPersonaPills"
+      class="flex items-center gap-1 overflow-x-auto max-w-full scrollbar-hide rounded-full bg-black/40 backdrop-blur-md p-1 border border-white/15"
+      role="tablist"
+      aria-label="个人侧面维度切换"
+    >
+      <button
+        type="button"
+        data-persona-select="overview"
+        role="tab"
+        aria-selected="true"
+        class="persona-pill is-active px-2.5 sm:px-3 py-1 rounded-full text-xs whitespace-nowrap transition cursor-pointer"
+      >
+        四维总览
+      </button>
+      {
+        HERO_PERSONAS.map((persona) => (
+          <button
+            type="button"
+            data-persona-select={persona.id}
+            role="tab"
+            aria-selected="false"
+            class="persona-pill px-2.5 sm:px-3 py-1 rounded-full text-xs whitespace-nowrap transition cursor-pointer"
+          >
+            <span>{persona.zh}</span>
+            <span class="hidden md:inline opacity-65 ml-1">{persona.en}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- 视图 A：扇形四卡入场总览（Orbital Carousel + Spatial Perspective） -->
+  <div
+    id="heroOverviewView"
+    class="relative z-20 flex-1 flex flex-col items-center justify-center py-2 md:py-4"
+  >
+    <div class="text-center max-w-2xl mx-auto mb-4 md:mb-7 px-2">
+      <slot name="headline">
+        <p
+          class="cover-tittle font-semibold tracking-wide leading-snug"
+          aria-label="在好奇中探索，在生活里记录……"
+        >
+          在好奇中探索，在生活里记录……
+        </p>
+      </slot>
+      <p class="mt-1.5 text-xs sm:text-sm text-white/75 tracking-wide">
+        点击任意侧面名片，切换对应主题视角与专属 3D 形象
+      </p>
+    </div>
+
+    <!-- 扇形卡片舞台：桌面扇形弧线展开，移动端横向滑动卡片 -->
+    <div
+      class="fan-stage w-full max-w-5xl mx-auto flex md:block items-stretch gap-3.5 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-pl-4 px-2 pb-2 md:pb-0 md:h-[340px] lg:h-[360px] relative scrollbar-hide"
+    >
+      {
+        HERO_PERSONAS.map((persona, idx) => (
+          <button
+            type="button"
+            data-idx={idx}
+            data-persona-select={persona.id}
+            style={`background: ${persona.cardBg}; color: ${persona.textColor}; border-color: ${persona.borderColor};`}
+            class="fan-card group shrink-0 snap-start md:snap-center w-[70vw] max-w-[250px] md:w-[210px] lg:w-[228px] h-[270px] md:h-[305px] lg:h-[325px] rounded-2xl border p-4 sm:p-5 text-left shadow-2xl relative overflow-hidden flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          >
+            <!-- 顶栏标签 -->
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <span
+                class="text-[11px] px-2.5 py-0.5 rounded-full font-medium tracking-wide"
+                style={`background: ${persona.pillBg}; color: ${persona.accent};`}
+              >
+                {persona.index} · {persona.en}
+              </span>
+              <span
+                class="text-xs opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                aria-hidden="true"
+              >
+                ↗
+              </span>
+            </div>
+
+            <!-- 透明底 3D 潮玩人物预览 -->
+            <div class="relative z-0 flex-1 flex items-center justify-center my-1 overflow-visible pointer-events-none">
+              <img
+                src={persona.avatar}
+                alt={persona.avatarAlt}
+                width="180"
+                height="220"
+                loading={idx < 2 ? "eager" : "lazy"}
+                class="h-[145px] md:h-[172px] lg:h-[188px] w-auto object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:scale-105 group-hover:-translate-y-1"
+              />
+            </div>
+
+            <!-- 底部身份标题 -->
+            <div
+              class="relative z-10 pt-2 border-t flex items-baseline justify-between gap-2"
+              style={`border-color: ${persona.borderColor};`}
+            >
+              <div>
+                <span class="text-xl sm:text-2xl font-bold tracking-tight">{persona.zh}</span>
+                <span
+                  class="hero-script ml-1.5 text-sm sm:text-base opacity-85"
+                  style={`color: ${persona.accent};`}
+                >
+                  {persona.en}
+                </span>
+              </div>
+              <span class="text-[11px] opacity-75">进入</span>
+            </div>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- 视图 B：单身份空间透视展开态（Spatial Perspective） -->
+  <div id="heroDetailViews" class="relative z-20 flex-1 flex items-center justify-center hidden">
+    {
+      HERO_PERSONAS.map((persona) => (
+        <section
+          data-persona-panel={persona.id}
+          data-stage-tint={persona.stageTint}
+          data-light={persona.isLightCard ? "true" : "false"}
+          aria-label={`${persona.zh} ${persona.en}`}
+          class="persona-detail-panel hidden w-full max-w-5xl mx-auto rounded-3xl border px-5 py-6 sm:px-8 sm:py-8 md:px-10 md:py-9 backdrop-blur-md shadow-2xl"
+          style={`background: ${persona.stageTint}; color: ${persona.textColor}; border-color: ${persona.borderColor};`}
+        >
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
+            <!-- 左侧文案与入口 -->
+            <div class="md:col-span-7 space-y-3 sm:space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-persona-select="overview"
+                  class={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
+                    persona.isLightCard
+                      ? "bg-black/10 hover:bg-black/15 border-black/15 text-neutral-900"
+                      : "bg-white/10 hover:bg-white/20 border-white/20 text-white"
+                  }`}
+                >
+                  ← 返回四维卡片
+                </button>
+                <span
+                  class="text-xs px-3 py-1 rounded-full font-medium"
+                  style={`background: ${persona.pillBg}; color: ${persona.accent};`}
+                >
+                  {persona.index} · {persona.badge}
+                </span>
+              </div>
+
+              <div>
+                <div class="hero-script text-2xl sm:text-3xl leading-none" style={`color: ${persona.accent};`}>
+                  {persona.en}
+                </div>
+                <h2 class="text-2xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight mt-1 leading-tight">
+                  {persona.zh} · {persona.headline}
+                </h2>
+              </div>
+
+              <p class="text-xs sm:text-sm md:text-base leading-relaxed max-w-xl" style={`color: ${persona.mutedColor};`}>
+                {persona.desc}
+              </p>
+
+              <div class="flex flex-wrap gap-2">
+                {persona.highlights.map((item) => (
+                  <span
+                    class="text-xs px-2.5 py-1 rounded-xl border"
+                    style={`border-color: ${persona.borderColor}; background: ${persona.pillBg};`}
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div class="pt-1 flex flex-wrap items-center gap-3">
+                <a
+                  href={persona.ctaHref}
+                  data-hero-anchor={persona.ctaHref.startsWith("#") ? persona.ctaHref : undefined}
+                  class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg transition hover:scale-[1.03]"
+                  style={`background: ${persona.accent}; color: #111827;`}
+                >
+                  {persona.ctaText}
+                </a>
+                {persona.secondaryText && persona.secondaryHref && (
+                  <a
+                    href={persona.secondaryHref}
+                    target={persona.secondaryHref.startsWith("http") ? "_blank" : undefined}
+                    rel={persona.secondaryHref.startsWith("http") ? "noreferrer" : undefined}
+                    data-hero-anchor={persona.secondaryHref.startsWith("#") ? persona.secondaryHref : undefined}
+                    class={`inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs sm:text-sm border transition ${
+                      persona.isLightCard
+                        ? "border-black/20 text-neutral-900 hover:bg-black/5"
+                        : "border-white/25 text-white hover:bg-white/10"
+                    }`}
+                  >
+                    {persona.secondaryText}
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <!-- 右侧透明底 3D 潮玩主形象 -->
+            <div class="md:col-span-5 relative flex items-center justify-center min-h-[200px] sm:min-h-[260px] md:min-h-[320px]">
+              <div
+                class="hero-script select-none pointer-events-none opacity-20 absolute top-0 right-1 text-5xl sm:text-6xl lg:text-7xl"
+                style={`color: ${persona.accent};`}
+                aria-hidden="true"
+              >
+                {persona.en}
+              </div>
+              <div
+                class="absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full blur-3xl opacity-35 pointer-events-none"
+                style={`background: ${persona.accent};`}
+                aria-hidden="true"
+              ></div>
+              <img
+                src={persona.avatar}
+                alt={persona.avatarAlt}
+                width="360"
+                height="680"
+                loading="lazy"
+                class="hero-character-float relative z-10 max-h-[210px] sm:max-h-[265px] md:max-h-[330px] w-auto object-contain drop-shadow-[0_22px_34px_rgba(0,0,0,0.48)]"
+              />
+            </div>
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .hero-theme-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.14), transparent 54%),
+      linear-gradient(180deg, rgba(10, 16, 14, 0.62) 0%, rgba(10, 14, 18, 0.78) 55%, rgba(12, 14, 19, 0.92) 100%);
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.14), transparent 54%),
+      linear-gradient(180deg, rgba(10, 16, 14, 0.62) 0%, rgba(10, 14, 18, 0.78) 55%, rgba(12, 14, 19, 0.92) 100%);
+    background-size: 42px 42px, 42px 42px, 100% 100%, 100% 100%;
+    transition: opacity 0.45s ease;
+  }
+
+  .hero-script {
+    font-family: "Brush Script MT", "Segoe Script", Georgia, serif;
+    font-style: italic;
+  }
+
+  .persona-pill {
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .persona-pill:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .persona-pill.is-active {
+    background: #ffffff;
+    color: #111827;
+    font-weight: 600;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  }
+
+  .fan-stage {
+    perspective: 1400px;
+  }
+
+  .fan-card {
+    transform-origin: bottom center;
+    transition:
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.35s ease;
+    will-change: transform;
+  }
+
+  /* 桌面端：Orbital 扇形弧线排布 + 空间透视悬停 */
+  @media (min-width: 768px) {
+    .fan-card {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      margin-left: -105px;
+      transform: translateX(var(--fan-x, 0px)) translateY(var(--fan-y, 0px)) rotate(var(--fan-r, 0deg)) scale(var(--fan-s, 1));
+      animation: orbitalFanIn 0.48s var(--fan-delay, 0s) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .fan-card[data-idx="0"] {
+      --fan-x: -252px;
+      --fan-y: 34px;
+      --fan-r: -11deg;
+      --fan-s: 0.95;
+      --fan-delay: 0s;
+      z-index: 10;
+    }
+    .fan-card[data-idx="1"] {
+      --fan-x: -88px;
+      --fan-y: 4px;
+      --fan-r: -3.5deg;
+      --fan-s: 0.99;
+      --fan-delay: 0.04s;
+      z-index: 20;
+    }
+    .fan-card[data-idx="2"] {
+      --fan-x: 88px;
+      --fan-y: 4px;
+      --fan-r: 3.5deg;
+      --fan-s: 0.99;
+      --fan-delay: 0.08s;
+      z-index: 30;
+    }
+    .fan-card[data-idx="3"] {
+      --fan-x: 252px;
+      --fan-y: 34px;
+      --fan-r: 11deg;
+      --fan-s: 0.95;
+      --fan-delay: 0.12s;
+      z-index: 40;
+    }
+
+    .fan-card:hover,
+    .fan-card:focus-visible {
+      z-index: 60 !important;
+      box-shadow: 0 28px 50px rgba(0, 0, 0, 0.55);
+    }
+    .fan-card[data-idx="0"]:hover,
+    .fan-card[data-idx="0"]:focus-visible {
+      transform: translateX(calc(var(--fan-x) - 16px)) translateY(-16px) rotate(-6deg) scale(1.05);
+    }
+    .fan-card[data-idx="1"]:hover,
+    .fan-card[data-idx="1"]:focus-visible {
+      transform: translateX(calc(var(--fan-x) - 4px)) translateY(-24px) rotate(-1deg) scale(1.06);
+    }
+    .fan-card[data-idx="2"]:hover,
+    .fan-card[data-idx="2"]:focus-visible {
+      transform: translateX(calc(var(--fan-x) + 4px)) translateY(-24px) rotate(1deg) scale(1.06);
+    }
+    .fan-card[data-idx="3"]:hover,
+    .fan-card[data-idx="3"]:focus-visible {
+      transform: translateX(calc(var(--fan-x) + 16px)) translateY(-16px) rotate(6deg) scale(1.05);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .fan-card {
+      margin-left: -114px;
+    }
+    .fan-card[data-idx="0"] { --fan-x: -298px; }
+    .fan-card[data-idx="1"] { --fan-x: -102px; }
+    .fan-card[data-idx="2"] { --fan-x: 102px; }
+    .fan-card[data-idx="3"] { --fan-x: 298px; }
+  }
+
+  @keyframes orbitalFanIn {
+    from {
+      transform: translateX(0px) translateY(52px) rotate(0deg) scale(0.9);
+    }
+    to {
+      transform: translateX(var(--fan-x, 0px)) translateY(var(--fan-y, 0px)) rotate(var(--fan-r, 0deg)) scale(var(--fan-s, 1));
+    }
+  }
+
+  /* 空间透视展开动画 */
+  @keyframes spatialPerspectiveEnter {
+    0% {
+      opacity: 0;
+      transform: perspective(1200px) translateZ(-90px) scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: perspective(1200px) translateZ(0px) scale(1);
+    }
+  }
+  .persona-detail-panel.is-entering {
+    animation: spatialPerspectiveEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes characterFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  .hero-character-float {
+    animation: characterFloat 4.2s ease-in-out infinite;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fan-card,
+    .persona-detail-panel.is-entering,
+    .hero-character-float {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  const personaOrder = ["overview", "explorer", "builder", "creator", "mixologist"];
+
+  function initHeroPersonas() {
+    const stage = document.getElementById("heroPersonasStage");
+    const overview = document.getElementById("heroOverviewView");
+    const detailContainer = document.getElementById("heroDetailViews");
+    if (!stage || !overview || !detailContainer) return;
+
+    const pills = Array.from(stage.querySelectorAll<HTMLButtonElement>("#heroPersonaPills [data-persona-select]"));
+    const panels = Array.from(detailContainer.querySelectorAll<HTMLElement>("[data-persona-panel]"));
+
+    const selectPersona = (targetId: string) => {
+      const next = personaOrder.includes(targetId) ? targetId : "overview";
+      stage.setAttribute("data-active-persona", next);
+
+      pills.forEach((pill) => {
+        const active = pill.getAttribute("data-persona-select") === next;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-selected", String(active));
+      });
+
+      if (next === "overview") {
+        detailContainer.classList.add("hidden");
+        panels.forEach((panel) => {
+          panel.classList.add("hidden");
+          panel.classList.remove("is-entering");
+        });
+        overview.classList.remove("hidden");
+        return;
+      }
+
+      overview.classList.add("hidden");
+      detailContainer.classList.remove("hidden");
+      panels.forEach((panel) => {
+        const match = panel.getAttribute("data-persona-panel") === next;
+        panel.classList.toggle("hidden", !match);
+        panel.classList.remove("is-entering");
+        if (match) {
+          void panel.offsetWidth;
+          panel.classList.add("is-entering");
+        }
+      });
+    };
+
+    stage.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      const anchorLink = target.closest<HTMLAnchorElement>("[data-hero-anchor]");
+      if (anchorLink) {
+        const selector = anchorLink.getAttribute("data-hero-anchor");
+        const dest = selector ? document.querySelector(selector) : null;
+        if (dest) {
+          event.preventDefault();
+          dest.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+      }
+
+      const trigger = target.closest<HTMLElement>("[data-persona-select]");
+      if (!trigger) return;
+      const nextId = trigger.getAttribute("data-persona-select") || "overview";
+      selectPersona(nextId);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const active = stage.getAttribute("data-active-persona") || "overview";
+      if (event.key === "Escape" && active !== "overview") {
+        selectPersona("overview");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initHeroPersonas, { once: true });
+  } else {
+    initHeroPersonas();
+  }
+</script>

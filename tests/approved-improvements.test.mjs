@@ -327,3 +327,22 @@ test("request handling checks HTTP status before content type parsing", async ()
   assert.match(request, /retry\(methodInstance/);
   assert.match(request, /cacheFor/);
 });
+
+test("homepage persona hero blends forest cover with 4 interactive 3D persona assets", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_personas.astro");
+  const personas = await source("src/data/personas.ts");
+
+  assert.match(index, /<HeroPersonas>/);
+  assert.match(index, /\/icons\/cover\.jpg/);
+  assert.match(hero, /hero-theme-tint/);
+  assert.match(hero, /fan-stage/);
+  assert.match(hero, /data-persona-panel/);
+  assert.match(hero, /prefers-reduced-motion:\s*reduce/);
+  for (const id of ["explorer", "builder", "creator", "mixologist"]) {
+    assert.match(personas, new RegExp(`id:\\s*["']${id}["']`));
+    assert.match(personas, new RegExp(`/images/personas/${id}\\.webp`));
+    const assetBytes = await readFile(new URL(`public/images/personas/${id}.webp`, root));
+    assert.ok(assetBytes.byteLength > 1024, `${id}.webp should exist and be non-empty`);
+  }
+});

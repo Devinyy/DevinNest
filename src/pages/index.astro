@@ -1,5 +1,6 @@
 ---
 import App from "../components/app.astro";
+import HeroPersonas from "../components/hero_personas.astro";
 import { Image as AstroImage } from "astro:assets";
 
 const siteUrl = Astro.site?.toString() || "https://devinnest.top/";
@@ -78,14 +79,16 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       }
       .cover-img {
         position: absolute;
+        top: 0;
         left: 0;
         width: 100%;
-        height: 100vh;
+        height: 100%;
+        object-fit: cover;
         overflow: hidden;
       }
       .cover-tittle {
-        z-index: 9999;
-        font-size: xx-large;
+        z-index: 20;
+        font-size: clamp(1.4rem, 3vw, 2.15rem);
         color: #fff;
         text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
       }
@@ -105,13 +108,13 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
         bottom: 0;
         left: 0;
         width: 100%;
-        height: calc(120px + var(--safe-extra));
+        height: calc(100px + var(--safe-extra));
         
         display: flex;
         justify-content: center;
         align-items: flex-end;
         cursor: pointer;
-        z-index: 10;
+        z-index: 30;
       }
 
       @keyframes arrowBounce {
@@ -124,15 +127,16 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
           opacity: 1;
         }
       }
-      /* 首页顶部区域（封面+箭头） */
+      /* 首页顶部区域（森林封面融合多面体名片 + 箭头） */
       .index-content {
         display: flex;
-        justify-content: center;
-        align-items: center;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: stretch;
         box-sizing: border-box;
         width: 100%;
         max-width: 100vw;
-        height: 100vh;
+        min-height: 100vh;
         overflow: hidden;
         position: relative;
       }
@@ -145,17 +149,17 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       /* 移动端（手机）优化 */
       @media (max-width: 767px) {
         .index-content {
-          height: 100dvh; /* 避免 iOS 导航栏占位问题 */
-          padding: 0 16px;
+          min-height: 100dvh; /* 避免 iOS 导航栏占位问题 */
+          padding: 0;
         }
         .index-content .cover-img {
           width: 100%;
-          height: 100dvh;
+          height: 100%;
           object-fit: cover;
         }
         .cover-tittle {
-          z-index: 9999;
-          font-size: 24px;
+          z-index: 20;
+          font-size: 22px;
           text-align: center;
         }
         .arrow-down {
@@ -164,7 +168,7 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
           bottom: 12px;
         }
         .arrow-down-wrap {
-          height: calc(96px + var(--safe-extra));
+          height: calc(84px + var(--safe-extra));
         }
       }
 
@@ -191,7 +195,9 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
     <div class="index-content"> 
       <AstroImage class="cover-img"
         src="/icons/cover.jpg" width={1920} height={1080} alt="" />
-      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      <HeroPersonas>
+        <p slot="headline" class="cover-tittle font-semibold tracking-wide leading-snug" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      </HeroPersonas>
       <div class="arrow-down-wrap" aria-label="Scroll down" role="button" tabindex="0">
         <AstroImage class="arrow-down"
           src="/icons/double-down.png" width={72} height={48} alt="" />
