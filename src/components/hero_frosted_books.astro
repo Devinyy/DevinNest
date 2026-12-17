@@ -1,10 +1,16 @@
 ---
 import { FROSTED_BOOKS } from "../data/frosted_books";
+import { HERO_PERSONAS } from "../data/personas";
 
 const booksJson = JSON.stringify(FROSTED_BOOKS);
 ---
 
-<div id="frostedBooksStage" class="fb-stage" aria-label="Devin's Nest 磨砂玻璃 3D 书浪首页">
+<div
+  id="frostedBooksStage"
+  class="fb-stage"
+  data-active-persona="overview"
+  aria-label="Devin's Nest 磨砂玻璃 3D 书浪首页"
+>
   <!-- 晨雾森林氛围融合层（保留上半部分透亮晨雾，仅在底部自然渐隐衔接 Bento） -->
   <div class="fb-forest-tint" aria-hidden="true"></div>
 
@@ -39,32 +45,158 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     </div>
   </header>
 
-  <!-- 巨型衬线词标 + 副标（z 1） -->
-  <h1 id="fbWordmark" class="fb-wordmark">Devin's Nest</h1>
+  <!-- 总览态图层：巨型衬线词标 + 副标 + 快捷分类 + Three.js 3D 磨砂书浪 -->
+  <div id="fbOverviewLayer" class="fb-overview-layer">
+    <h1 id="fbWordmark" class="fb-wordmark">Devin's Nest</h1>
 
-  <div id="fbTagline" class="fb-tagline">
-    <slot name="headline">
-      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
-    </slot>
+    <div id="fbTagline" class="fb-tagline">
+      <slot name="headline">
+        <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      </slot>
+    </div>
+
+    <nav id="fbLinkRow" class="fb-link-row" aria-label="站内快捷分类">
+      <a href="#latest-articles" data-scroll-anchor="#latest-articles">最新文章</a>
+      <a href="#personal-projects" data-scroll-anchor="#personal-projects">个人项目</a>
+      <a href="/bloglist">博客归档</a>
+      <a href="/fragmentlist">日常碎片</a>
+      <a href="/cocktail">调酒配方本</a>
+      <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer">开源仓库</a>
+    </nav>
+
+    <canvas id="frostedBooksCanvas" class="fb-canvas" aria-hidden="true"></canvas>
+
+    <div id="fbHoverHint" class="fb-hover-hint" aria-live="polite">
+      <span class="fb-hover-dot"></span>
+      <span id="fbHoverText">移动鼠标唤醒磨砂书浪 · 点击任意书本展开角色名片</span>
+    </div>
   </div>
 
-  <!-- 快捷分类行（z 1，升起的磨砂玻璃书会从其前方优雅掠过） -->
-  <nav id="fbLinkRow" class="fb-link-row" aria-label="站内快捷分类">
-    <a href="#latest-articles" data-scroll-anchor="#latest-articles">最新文章</a>
-    <a href="#personal-projects" data-scroll-anchor="#personal-projects">个人项目</a>
-    <a href="/bloglist">博客归档</a>
-    <a href="/fragmentlist">日常碎片</a>
-    <a href="/cocktail">调酒配方本</a>
-    <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer">开源仓库</a>
-  </nav>
+  <!-- 展开态图层：点击 3D 书后滑入对应的苹果磨砂玻璃 3D 小人详情卡片 -->
+  <div id="fbDetailViews" class="fb-detail-views hidden">
+    {
+      HERO_PERSONAS.map((persona) => (
+        <section
+          data-persona-panel={persona.id}
+          aria-label={`${persona.zh} ${persona.en}`}
+          class="fb-detail-panel apple-glass hidden w-full max-w-5xl mx-auto rounded-3xl border px-4 py-4 sm:px-8 sm:py-7 md:px-10 md:py-9 shadow-2xl"
+          style={`background: ${persona.stageTint}; color: ${persona.textColor}; --card-border: ${persona.borderColor};`}
+        >
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-center">
+            <!-- 左侧：返回书浪 + 4 维度快捷切换 + 文案与站内 CTA -->
+            <div class="md:col-span-7 space-y-2.5 sm:space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-persona-select="overview"
+                  class="px-3 py-1 rounded-full text-xs border border-white/20 bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                >
+                  ← 返回 3D 书浪
+                </button>
+                <div class="flex items-center gap-1 rounded-full bg-black/25 p-0.5 border border-white/12">
+                  {
+                    HERO_PERSONAS.map((tab) => (
+                      <button
+                        type="button"
+                        data-persona-select={tab.id}
+                        class={`px-2.5 py-0.5 rounded-full text-[11px] transition cursor-pointer ${
+                          tab.id === persona.id
+                            ? "bg-white text-slate-900 font-semibold"
+                            : "text-white/75 hover:text-white"
+                        }`}
+                      >
+                        {tab.zh}
+                      </button>
+                    ))
+                  }
+                </div>
+              </div>
 
-  <!-- Three.js 透明 WebGL Canvas（z 2） -->
-  <canvas id="frostedBooksCanvas" class="fb-canvas" aria-hidden="true"></canvas>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="text-xs px-2.5 py-0.5 rounded-full font-medium border border-white/10"
+                  style={`background: ${persona.pillBg}; color: ${persona.accent};`}
+                >
+                  {persona.index} · {persona.badge}
+                </span>
+                <span
+                  data-book-origin-badge
+                  class="hidden text-xs px-2.5 py-0.5 rounded-full border border-white/15 bg-white/10 text-white/85"
+                ></span>
+              </div>
 
-  <!-- 悬停磨砂书提示胶囊（z 5） -->
-  <div id="fbHoverHint" class="fb-hover-hint" aria-live="polite">
-    <span class="fb-hover-dot"></span>
-    <span id="fbHoverText">移动鼠标唤醒磨砂书浪 · 点击任意书本直达对应板块</span>
+              <div>
+                <div class="fb-script text-xl sm:text-3xl leading-none" style={`color: ${persona.accent};`}>
+                  {persona.en}
+                </div>
+                <h2 class="text-xl sm:text-4xl lg:text-[2.5rem] font-bold tracking-tight mt-1 leading-tight text-white">
+                  {persona.zh} · {persona.headline}
+                </h2>
+              </div>
+
+              <p class="text-xs sm:text-sm md:text-base leading-relaxed max-w-xl" style={`color: ${persona.mutedColor};`}>
+                {persona.desc}
+              </p>
+
+              <div class="hidden sm:flex flex-wrap gap-2">
+                {persona.highlights.map((item) => (
+                  <span class="text-xs px-2.5 py-1 rounded-xl border border-white/12 bg-white/8 text-white/85">
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <a
+                  href={persona.ctaHref}
+                  data-scroll-anchor={persona.ctaHref.startsWith("#") ? persona.ctaHref : undefined}
+                  class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg transition hover:scale-[1.03]"
+                  style={`background: ${persona.accent}; color: #0f172a;`}
+                >
+                  {persona.ctaText}
+                </a>
+                {persona.secondaryText && persona.secondaryHref && (
+                  <a
+                    href={persona.secondaryHref}
+                    target={persona.secondaryHref.startsWith("http") ? "_blank" : undefined}
+                    rel={persona.secondaryHref.startsWith("http") ? "noreferrer" : undefined}
+                    data-scroll-anchor={persona.secondaryHref.startsWith("#") ? persona.secondaryHref : undefined}
+                    class="inline-flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm border border-white/25 text-white hover:bg-white/10 transition"
+                  >
+                    {persona.secondaryText}
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <!-- 右侧：透明底 3D 潮玩主形象 -->
+            <div class="md:col-span-5 relative flex items-center justify-center min-h-[155px] sm:min-h-[240px] md:min-h-[320px]">
+              <div
+                class="fb-script select-none pointer-events-none opacity-22 absolute top-0 right-1 text-4xl sm:text-6xl lg:text-7xl"
+                style={`color: ${persona.accent};`}
+                aria-hidden="true"
+              >
+                {persona.en}
+              </div>
+              <div
+                class="absolute w-36 h-36 sm:w-56 sm:h-56 rounded-full blur-3xl opacity-30 pointer-events-none"
+                style={`background: ${persona.accent};`}
+                aria-hidden="true"
+              ></div>
+              <img
+                src={persona.avatar}
+                alt={persona.avatarAlt}
+                width="360"
+                height="680"
+                loading="eager"
+                decoding="async"
+                class="fb-character-float relative z-10 max-h-[155px] sm:max-h-[250px] md:max-h-[330px] w-auto object-contain drop-shadow-[0_22px_36px_rgba(0,0,0,0.55)]"
+              />
+            </div>
+          </div>
+        </section>
+      ))
+    }
   </div>
 </div>
 
@@ -76,13 +208,58 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
 
   const dataEl = document.getElementById("frosted-books-data");
   const rootEl = document.getElementById("frostedBooksStage");
+  const overviewLayer = document.getElementById("fbOverviewLayer");
+  const detailContainer = document.getElementById("fbDetailViews");
   const canvasEl = document.getElementById("frostedBooksCanvas");
   const hoverHintEl = document.getElementById("fbHoverHint");
   const hoverTextEl = document.getElementById("fbHoverText");
 
-  if (dataEl && rootEl && canvasEl) {
+  if (dataEl && rootEl && overviewLayer && detailContainer && canvasEl) {
     const specs = JSON.parse(dataEl.textContent || "[]");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const panels = Array.from(detailContainer.querySelectorAll("[data-persona-panel]"));
+
+    let isDetailOpen = false;
+
+    function selectPersona(personaId, clickedBookSpec = null) {
+      if (personaId === "overview") {
+        isDetailOpen = false;
+        rootEl.setAttribute("data-active-persona", "overview");
+        detailContainer.classList.add("hidden");
+        panels.forEach((p) => {
+          p.classList.add("hidden");
+          p.classList.remove("is-entering");
+        });
+        overviewLayer.classList.remove("is-hidden");
+        return;
+      }
+
+      isDetailOpen = true;
+      rootEl.setAttribute("data-active-persona", personaId);
+      overviewLayer.classList.add("is-hidden");
+      detailContainer.classList.remove("hidden");
+
+      panels.forEach((panel) => {
+        const match = panel.getAttribute("data-persona-panel") === personaId;
+        panel.classList.toggle("hidden", !match);
+        panel.classList.remove("is-entering");
+
+        const originBadge = panel.querySelector("[data-book-origin-badge]");
+        if (originBadge) {
+          if (match && clickedBookSpec) {
+            originBadge.textContent = `源自书目 · ${clickedBookSpec.code} ${clickedBookSpec.title}`;
+            originBadge.classList.remove("hidden");
+          } else {
+            originBadge.classList.add("hidden");
+          }
+        }
+
+        if (match) {
+          void panel.offsetWidth;
+          panel.classList.add("is-entering");
+        }
+      });
+    }
 
     // 1. UI 进场动画
     const wordmarkEl = document.getElementById("fbWordmark");
@@ -121,19 +298,7 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       );
     }
 
-    rootEl.addEventListener("click", (event) => {
-      const anchor = event.target instanceof HTMLElement ? event.target.closest("[data-scroll-anchor]") : null;
-      if (anchor) {
-        const selector = anchor.getAttribute("data-scroll-anchor");
-        const dest = selector ? document.querySelector(selector) : null;
-        if (dest) {
-          event.preventDefault();
-          dest.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }
-    });
-
-    // 2. Three.js 场景（透明画布叠加在晨雾森林上）
+    // 2. Three.js 场景
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
       antialias: true,
@@ -176,7 +341,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     updateSize();
     window.addEventListener("resize", updateSize);
 
-    // 3. 程序化书页纹理 + Apple 磨砂玻璃书封纹理
     function createPageTexture(verticalLines) {
       const c = document.createElement("canvas");
       c.width = 256;
@@ -206,7 +370,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       const ctx = c.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(c);
 
-      // 半透明烟熏黑曜石磨砂底，让背后的晨雾松林微微透出
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
       bgGrad.addColorStop(0, "rgba(26, 32, 38, 0.86)");
       bgGrad.addColorStop(0.55, "rgba(15, 19, 24, 0.82)");
@@ -214,7 +377,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 柔和的角标色磨砂内光晕
       const glow = ctx.createRadialGradient(W * 0.62, H * 0.42, 20, W * 0.62, H * 0.42, 280);
       glow.addColorStop(0, `${spec.accent}33`);
       glow.addColorStop(0.6, `${spec.accent}12`);
@@ -222,7 +384,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
-      // 苹果风斜向玻璃反光带
       const sheen = ctx.createLinearGradient(0, 0, W * 0.8, H * 0.5);
       sheen.addColorStop(0, "rgba(255,255,255,0.14)");
       sheen.addColorStop(0.45, "rgba(255,255,255,0.03)");
@@ -230,20 +391,15 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.fillStyle = sheen;
       ctx.fillRect(0, 0, W, H);
 
-      // 细腻磨砂颗粒感
       ctx.fillStyle = "rgba(255,255,255,0.025)";
       for (let i = 0; i < 900; i += 1) {
-        const rx = ((i * 73) % W);
-        const ry = ((i * 137) % H);
-        ctx.fillRect(rx, ry, 2, 2);
+        ctx.fillRect((i * 73) % W, (i * 137) % H, 2, 2);
       }
 
-      // 1px 玻璃内高光边框
       ctx.strokeStyle = "rgba(255,255,255,0.28)";
       ctx.lineWidth = 3;
       ctx.strokeRect(18, 18, W - 36, H - 36);
 
-      // 顶部胶囊标签
       ctx.fillStyle = `${spec.accent}24`;
       ctx.beginPath();
       ctx.roundRect(42, 46, 210, 42, 21);
@@ -256,7 +412,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.font = "600 18px Inter, system-ui, sans-serif";
       ctx.fillText(`${spec.code} · ${spec.tag}`, 60, 73);
 
-      // 中央极简同心圆环装饰（呼应苹果空间设计）
       ctx.strokeStyle = `${spec.accent}44`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -267,7 +422,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.arc(W * 0.54, H * 0.44, 88, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 底部细分割线
       ctx.strokeStyle = "rgba(255,255,255,0.14)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -275,7 +429,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       ctx.lineTo(W - 42, H - 155);
       ctx.stroke();
 
-      // 书名（大号衬线体 + 中文副标题）
       ctx.fillStyle = "rgba(255,255,255,0.95)";
       ctx.font = '400 50px "Libre Caslon Display", Georgia, serif';
       ctx.fillText(spec.title, 42, H - 96);
@@ -307,7 +460,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       envMapIntensity: 0.55,
     });
 
-    // 4. 构建 16 本斜向错落排列的磨砂玻璃 3D 精装书
     const bookGeo = new THREE.BoxGeometry(1.06, 1.58, 0.22);
     const books = [];
     const meshesForRaycast = [];
@@ -369,7 +521,7 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       books.push({ i, spec, group, mesh, y: startY, vy: 0, z: 0, vz: 0 });
     }
 
-    // 5. 指针波浪 + Raycasting 悬停提示与点击直达
+    // 3. 指针波浪 + 点击 3D 书打开小人详情卡片
     let pointerX = 0;
     let pointerY = 0;
     let pointerInside = false;
@@ -380,6 +532,11 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     const ndc = new THREE.Vector2();
 
     function updateHoveredBook(clientX, clientY) {
+      if (isDetailOpen) {
+        hoveredBook = null;
+        rootEl.style.cursor = "";
+        return;
+      }
       const rect = canvasEl.getBoundingClientRect();
       ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
@@ -390,12 +547,13 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
 
       if (spec !== hoveredBook) {
         hoveredBook = spec;
+        rootEl.style.cursor = spec ? "pointer" : "";
         if (hoverTextEl && hoverHintEl) {
           if (spec) {
-            hoverTextEl.textContent = `${spec.code} · ${spec.title}（${spec.zhTitle}）— 点击进入 ↗`;
+            hoverTextEl.textContent = `${spec.code} · ${spec.title}（${spec.zhTitle}）— 点击展开 3D 角色名片 ↗`;
             hoverHintEl.classList.add("is-highlighted");
           } else {
-            hoverTextEl.textContent = "移动鼠标唤醒磨砂书浪 · 点击任意书本直达对应板块";
+            hoverTextEl.textContent = "移动鼠标唤醒磨砂书浪 · 点击任意书本展开角色名片";
             hoverHintEl.classList.remove("is-highlighted");
           }
         }
@@ -415,17 +573,40 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     );
 
     rootEl.addEventListener("click", (e) => {
-      if (e.target instanceof HTMLElement && e.target.closest("a, button")) return;
-      updateHoveredBook(e.clientX, e.clientY);
-      if (!hoveredBook) return;
-      const href = hoveredBook.href;
-      if (href.startsWith("#")) {
-        const dest = document.querySelector(href);
-        if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (href.startsWith("http")) {
-        window.open(href, "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = href;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (!target) return;
+
+      const anchor = target.closest("[data-scroll-anchor]");
+      if (anchor) {
+        const selector = anchor.getAttribute("data-scroll-anchor");
+        const dest = selector ? document.querySelector(selector) : null;
+        if (dest) {
+          e.preventDefault();
+          dest.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return;
+      }
+
+      const personaBtn = target.closest("[data-persona-select]");
+      if (personaBtn) {
+        const id = personaBtn.getAttribute("data-persona-select") || "overview";
+        selectPersona(id, null);
+        return;
+      }
+
+      if (target.closest("a, button")) return;
+
+      if (!isDetailOpen) {
+        updateHoveredBook(e.clientX, e.clientY);
+        if (hoveredBook) {
+          selectPersona(hoveredBook.personaId, hoveredBook);
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isDetailOpen) {
+        selectPersona("overview", null);
       }
     });
 
@@ -449,7 +630,6 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       };
     }
 
-    // 6. 帧循环（4-substep 弹簧阻尼）
     const K = 70;
     const C = 12.5;
     let lastFrameMs = performance.now();
@@ -457,7 +637,11 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
 
     function animate(now) {
       requestAnimationFrame(animate);
-      if (document.hidden || window.scrollY > (rootEl.clientHeight || window.innerHeight) + 60) {
+      if (
+        document.hidden ||
+        isDetailOpen ||
+        window.scrollY > (rootEl.clientHeight || window.innerHeight) + 60
+      ) {
         lastFrameMs = now;
         return;
       }
@@ -666,6 +850,18 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     background: #fff;
   }
 
+  .fb-overview-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.32s ease, transform 0.35s ease;
+  }
+
+  .fb-overview-layer.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.98);
+  }
+
   .fb-wordmark {
     --fs: min(26vh, 12.2vw);
     position: absolute;
@@ -774,6 +970,58 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
     flex-shrink: 0;
   }
 
+  /* 展开态：Apple Dark Frosted Glass 空间透视详情面板 */
+  .fb-detail-views {
+    position: relative;
+    z-index: 6;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 76px 16px 68px;
+    box-sizing: border-box;
+  }
+
+  .fb-detail-views.hidden {
+    display: none;
+  }
+
+  .apple-glass {
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border-color: var(--card-border, rgba(255, 255, 255, 0.16));
+  }
+
+  .fb-script {
+    font-family: "Brush Script MT", "Segoe Script", Georgia, serif;
+    font-style: italic;
+  }
+
+  @keyframes spatialPerspectiveEnter {
+    0% {
+      opacity: 0;
+      transform: perspective(1200px) translateZ(-90px) scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: perspective(1200px) translateZ(0px) scale(1);
+    }
+  }
+
+  .fb-detail-panel.is-entering {
+    animation: spatialPerspectiveEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes characterFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+
+  .fb-character-float {
+    animation: characterFloat 4.2s ease-in-out infinite;
+  }
+
   @media (max-width: 760px) {
     .fb-stage {
       height: 100dvh;
@@ -817,6 +1065,18 @@ const booksJson = JSON.stringify(FROSTED_BOOKS);
       bottom: 68px;
       max-width: 90vw;
       font-size: 11px;
+    }
+
+    .fb-detail-views {
+      padding: 66px 14px 58px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fb-detail-panel.is-entering,
+    .fb-character-float {
+      animation: none !important;
+      transition: none !important;
     }
   }
 </style>

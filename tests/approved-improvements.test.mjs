@@ -332,11 +332,18 @@ test("homepage frosted 3D book wave blends forest cover with Three.js glass book
   const index = await source("src/pages/index.astro");
   const hero = await source("src/components/hero_frosted_books.astro");
   const books = await source("src/data/frosted_books.ts");
+  const personas = await source("src/data/personas.ts");
 
   assert.match(index, /<HeroFrostedBooks>/);
   assert.match(index, /\/icons\/cover\.jpg/);
   assert.match(index, /type="importmap"/);
   assert.match(hero, /frostedBooksCanvas/);
   assert.match(hero, /createFrostedCoverTexture/);
+  assert.match(hero, /data-persona-panel/);
   assert.match(books, /FROSTED_BOOKS/);
+  for (const id of ["explorer", "builder", "creator", "mixologist"]) {
+    assert.match(personas, new RegExp(`id:\\s*["']${id}["']`));
+    const assetBytes = await readFile(new URL(`public/images/personas/${id}.webp`, root));
+    assert.ok(assetBytes.byteLength > 1024, `${id}.webp should exist and be non-empty`);
+  }
 });

@@ -1,3 +1,5 @@
+import type { PersonaItem } from "./personas";
+
 export interface FrostedBookSpec {
   code: string;
   title: string;
@@ -6,6 +8,7 @@ export interface FrostedBookSpec {
   accent: string;
   spine: string;
   href: string;
+  personaId: PersonaItem["id"];
 }
 
 export const FROSTED_BOOKS: FrostedBookSpec[] = [
@@ -17,6 +20,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#fbbf24",
     spine: "#1e2a23",
     href: "/bloglist",
+    personaId: "explorer",
   },
   {
     code: "02",
@@ -26,6 +30,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#67e8f9",
     spine: "#162642",
     href: "#personal-projects",
+    personaId: "builder",
   },
   {
     code: "03",
@@ -35,6 +40,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#fdba74",
     spine: "#2b231b",
     href: "/fragmentlist",
+    personaId: "creator",
   },
   {
     code: "04",
@@ -44,6 +50,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#f9a8d4",
     spine: "#331722",
     href: "/cocktail",
+    personaId: "mixologist",
   },
   {
     code: "05",
@@ -53,6 +60,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#67e8f9",
     spine: "#172b3d",
     href: "https://github.com/Devinyy/project-harness",
+    personaId: "builder",
   },
   {
     code: "06",
@@ -62,6 +70,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#a5b4fc",
     spine: "#201e3b",
     href: "https://github.com/Devinyy/devin-skills",
+    personaId: "builder",
   },
   {
     code: "07",
@@ -71,6 +80,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#fbbf24",
     spine: "#212822",
     href: "#latest-articles",
+    personaId: "explorer",
   },
   {
     code: "08",
@@ -80,6 +90,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#f9a8d4",
     spine: "#301925",
     href: "/cocktail",
+    personaId: "mixologist",
   },
   {
     code: "09",
@@ -89,6 +100,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#6ee7b7",
     spine: "#152b27",
     href: "https://github.com/Devinyy/My-Laya-Game-Framework",
+    personaId: "builder",
   },
   {
     code: "10",
@@ -98,6 +110,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#cbd5e1",
     spine: "#1c2128",
     href: "/bloglist",
+    personaId: "explorer",
   },
   {
     code: "11",
@@ -107,6 +120,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#fdba74",
     spine: "#29221c",
     href: "/fragmentlist",
+    personaId: "creator",
   },
   {
     code: "12",
@@ -116,6 +130,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#6ee7b7",
     spine: "#142a28",
     href: "https://kdyg2.kdyg2-wiki.xyz/#/",
+    personaId: "builder",
   },
   {
     code: "13",
@@ -125,6 +140,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#a5b4fc",
     spine: "#1e1f36",
     href: "#personal-projects",
+    personaId: "builder",
   },
   {
     code: "14",
@@ -134,6 +150,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#fbbf24",
     spine: "#27231a",
     href: "/404",
+    personaId: "creator",
   },
   {
     code: "15",
@@ -143,6 +160,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#cbd5e1",
     spine: "#1d2226",
     href: "/bloglist",
+    personaId: "explorer",
   },
   {
     code: "16",
@@ -152,5 +170,6 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     accent: "#67e8f9",
     spine: "#16202a",
     href: "https://github.com/Devinyy",
+    personaId: "builder",
   },
 ];
