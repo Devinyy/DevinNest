@@ -10,60 +10,124 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   id="vhsTapesStage"
   class="vhs-stage"
   data-vhs-mode="jcard"
+  data-bw="off"
   data-reader-state="idle"
-  aria-label="Devin's Nest 3D 磨砂 VHS 磁带首页（方案 A：取出折页翻阅）"
+  aria-label="Devin's Nest Arc-style VHS 磁带交互首页"
 >
-  <!-- 晨雾森林氛围融合层 + 极轻 VHS 扫描线纹理 -->
-  <div class="vhs-forest-tint" aria-hidden="true"></div>
-  <div class="vhs-crt-scanlines" aria-hidden="true"></div>
+  <!-- CRT 显示器内屏容器（随 B&W 开关切换单色显像管/彩色模式） -->
+  <div id="vhsCrtScreen" class="vhs-crt-screen">
+    <!-- 保留暗化晨雾森林背景，作为 CRT 玻璃内的深邃底幕 -->
+    <div class="vhs-forest-tint" aria-hidden="true"></div>
 
-  <!-- 极简主标语 -->
-  <div id="vhsTagline" class="vhs-tagline">
-    <slot name="headline">
-      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
-    </slot>
-  </div>
+    <!-- Arc 标志性 CRT 扫描线、滚动干扰带与右上角玻璃斜光反射 -->
+    <div class="vhs-crt-scanlines" aria-hidden="true"></div>
+    <div class="vhs-crt-roll" aria-hidden="true"></div>
+    <div class="vhs-crt-reflection" aria-hidden="true"></div>
 
-  <!-- Three.js 3D 弧形磁带扇盘 + 磁带本体抽出 + J-Card 折页翻页画布 -->
-  <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
-
-  <!-- 悬浮光标提示胶囊 [PLAY TAPE] -->
-  <div id="vhsCursorBadge" class="vhs-cursor-badge hidden" aria-hidden="true">[PLAY TAPE]</div>
-
-  <!-- 底部当前选中磁带字幕栏与左右切盘按钮 -->
-  <div id="vhsCaptionBar" class="vhs-caption-bar" aria-live="polite">
-    <button type="button" id="vhsPrevTapeBtn" class="vhs-nav-arrow" aria-label="上一盘磁带">‹</button>
-    <div class="vhs-caption-center">
-      <div class="vhs-caption-eyebrow">
-        <span id="vhsCaptionCode">01 · BLOG ARCHIVE</span>
-        <span class="vhs-dot-sep">·</span>
-        <span id="vhsCaptionZh">探索 · AI 与长文</span>
+    <!-- 顶部 VCR OSD 导航栏（完全复刻 arcmarumo.com 顶部布局） -->
+    <header id="vhsHead" class="vhs-head">
+      <div class="vhs-head-left">
+        <a href="/" class="vhs-osd-link vhs-home-link" aria-label="首页">
+          <span class="vhs-burger" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span>HOME</span>
+        </a>
+        <span id="vhsTimecode" class="vhs-osd-time" aria-label="播放计时">00:00:00</span>
       </div>
-      <div id="vhsCaptionTitle" class="vhs-caption-title">EXPLORER</div>
-      <button type="button" id="vhsPlayBtn" class="vhs-play-pill">
-        ▶ 取出磁带阅读
+
+      <div class="vhs-head-center">
+        <div class="vhs-arc-brand">
+          <span class="vhs-arc-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </span>
+          <span class="vhs-arc-name">Devin</span>
+        </div>
+        <div class="vhs-arc-year">
+          <span>YEAR</span>
+          <span>2026</span>
+        </div>
+      </div>
+
+      <nav class="vhs-head-right" aria-label="站内频道">
+        <a href="/bloglist" class="vhs-osd-link">BLOG</a>
+        <a href="/fragmentlist" class="vhs-osd-link">FRAGMENTS</a>
+        <a href="/cocktail" class="vhs-osd-link">COCKTAIL</a>
+      </nav>
+    </header>
+
+    <!-- 站点主标语（位于顶部徽标下方，磁带展开时自动隐去） -->
+    <div id="vhsTagline" class="vhs-tagline">
+      <slot name="headline">
+        <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+      </slot>
+    </div>
+
+    <!-- Three.js 3D 弧形 VHS 磁带转盘 + J-Card 小册子翻页 -->
+    <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
+
+    <!-- Arc 风格纯等宽字母底栏字幕（无框轻量悬浮在主磁带正下方） -->
+    <section id="vhsCaptionBar" class="vhs-caption" aria-live="polite">
+      <div class="vhs-caption-row">
+        <button type="button" id="vhsPrevTapeBtn" class="vhs-cap-step" aria-label="上一盘磁带">[&lt;]</button>
+        <h2 id="vhsCaptionTitle" class="vhs-cap-title">EXPLORER</h2>
+        <button type="button" id="vhsNextTapeBtn" class="vhs-cap-step" aria-label="下一盘磁带">[&gt;]</button>
+      </div>
+      <p id="vhsCaptionSummary" class="vhs-cap-summary">探索 · AI 与长文 — 在好奇中探索，在生活里记录</p>
+      <div class="vhs-cap-meta">
+        <span id="vhsCaptionTags">01 · BLOG ARCHIVE • AI &amp; TECH</span>
+        <span class="vhs-cap-sep">•</span>
+        <button type="button" id="vhsPlayBtn" class="vhs-cap-play">[PLAY TAPE ↗]</button>
+      </div>
+    </section>
+
+    <!-- 方案 A 专属：点击磁带后取出展开 J-Card 折页的翻页工具栏 -->
+    <div id="vhsReaderBar" class="vhs-reader-bar hidden" role="toolbar" aria-label="磁带折页翻页控制">
+      <button type="button" id="vhsPrevPageBtn" class="vhs-reader-btn" aria-label="上一页">
+        ‹ 上一页
+      </button>
+      <span id="vhsPageIndicator" class="vhs-reader-indicator">01 / 03</span>
+      <button type="button" id="vhsNextPageBtn" class="vhs-reader-btn" aria-label="下一页">
+        下一页 ›
+      </button>
+      <span class="vhs-reader-divider" aria-hidden="true"></span>
+      <a id="vhsReaderCta" href="/bloglist" class="vhs-reader-cta">
+        进入探索 →
+      </a>
+      <button type="button" id="vhsCloseBookBtn" class="vhs-reader-btn vhs-reader-close" aria-label="合上插回磁带">
+        合上插回
       </button>
     </div>
-    <button type="button" id="vhsNextTapeBtn" class="vhs-nav-arrow" aria-label="下一盘磁带">›</button>
+
+    <!-- 底部 VCR OSD 状态栏（完全复刻 arcmarumo.com 底栏四栏） -->
+    <footer id="vhsFoot" class="vhs-foot">
+      <div class="vhs-foot-left">
+        <span id="vhsClock" class="vhs-osd-text">--:-- CST</span>
+        <button
+          type="button"
+          id="vhsBwToggle"
+          role="switch"
+          aria-checked="false"
+          class="vhs-osd-btn"
+        >
+          B&amp;W [OFF]
+        </button>
+      </div>
+
+      <div class="vhs-foot-right">
+        <span id="vhsSourceLabel" class="vhs-osd-text">SOURCE: MAC</span>
+        <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer" class="vhs-osd-link">
+          GITHUB
+        </a>
+      </div>
+    </footer>
   </div>
 
-  <!-- 方案 A 专属：展开 J-Card 内页小册子后的翻页控制条 -->
-  <div id="vhsReaderBar" class="vhs-reader-bar hidden" role="toolbar" aria-label="磁带折页控制">
-    <button type="button" id="vhsPrevPageBtn" class="vhs-reader-btn" aria-label="上一页">
-      ‹ 上一页
-    </button>
-    <span id="vhsPageIndicator" class="vhs-reader-indicator">01 / 03</span>
-    <button type="button" id="vhsNextPageBtn" class="vhs-reader-btn" aria-label="下一页">
-      下一页 ›
-    </button>
-    <span class="vhs-reader-divider" aria-hidden="true"></span>
-    <a id="vhsReaderCta" href="/bloglist" class="vhs-reader-cta">
-      进入探索 →
-    </a>
-    <button type="button" id="vhsCloseBookBtn" class="vhs-reader-btn vhs-reader-close" aria-label="合上插回磁带">
-      合上插回
-    </button>
-  </div>
+  <!-- Arc CRT 黑曜石圆角边框罩 -->
+  <div id="vhsCrtBezel" class="vhs-crt-bezel" aria-hidden="true"></div>
+
+  <!-- 悬浮在鼠标旁边的 Arc 等宽标签 [PLAY TAPE] / [SELECT] -->
+  <div id="vhsCursorBadge" class="vhs-cursor-badge hidden" aria-hidden="true">[PLAY TAPE]</div>
 </div>
 
 <script id="vhs-tapes-data" type="application/json" is:inline set:html={tapesJson}></script>
@@ -77,12 +141,16 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   const personasDataEl = document.getElementById("vhs-personas-data");
   const rootEl = document.getElementById("vhsTapesStage");
   const canvasEl = document.getElementById("vhsTapesCanvas");
-  const taglineEl = document.getElementById("vhsTagline");
   const cursorBadgeEl = document.getElementById("vhsCursorBadge");
+  const timecodeEl = document.getElementById("vhsTimecode");
+  const clockEl = document.getElementById("vhsClock");
+  const bwToggleBtn = document.getElementById("vhsBwToggle");
+  const sourceLabelEl = document.getElementById("vhsSourceLabel");
+
   const captionBarEl = document.getElementById("vhsCaptionBar");
-  const captionCodeEl = document.getElementById("vhsCaptionCode");
-  const captionZhEl = document.getElementById("vhsCaptionZh");
   const captionTitleEl = document.getElementById("vhsCaptionTitle");
+  const captionSummaryEl = document.getElementById("vhsCaptionSummary");
+  const captionTagsEl = document.getElementById("vhsCaptionTags");
   const prevTapeBtn = document.getElementById("vhsPrevTapeBtn");
   const nextTapeBtn = document.getElementById("vhsNextTapeBtn");
   const playBtn = document.getElementById("vhsPlayBtn");
@@ -101,6 +169,40 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const N = specs.length;
 
+    // HUD 时钟 & 播放时间码 & B&W 开关（完全还原 Arc OSD 交互）
+    const sessionStartMs = Date.now();
+    function updateHudClock() {
+      const elapsedSec = Math.floor((Date.now() - sessionStartMs) / 1000);
+      const hrs = String(Math.floor(elapsedSec / 3600)).padStart(2, "0");
+      const mins = String(Math.floor((elapsedSec % 3600) / 60)).padStart(2, "0");
+      const secs = String(elapsedSec % 60).padStart(2, "0");
+      if (timecodeEl) timecodeEl.textContent = `${hrs}:${mins}:${secs}`;
+
+      if (clockEl) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        clockEl.textContent = `${hh}:${mm} CST`;
+      }
+    }
+    updateHudClock();
+    setInterval(updateHudClock, 1000);
+
+    if (sourceLabelEl) {
+      const ua = navigator.userAgent || "";
+      if (/iPhone|Android|Mobile/i.test(ua)) sourceLabelEl.textContent = "SOURCE: MOBILE";
+      else if (/Windows/i.test(ua)) sourceLabelEl.textContent = "SOURCE: WIN";
+      else sourceLabelEl.textContent = "SOURCE: MAC";
+    }
+
+    bwToggleBtn?.addEventListener("click", () => {
+      const isBw = rootEl.getAttribute("data-bw") === "on";
+      const nextBw = isBw ? "off" : "on";
+      rootEl.setAttribute("data-bw", nextBw);
+      bwToggleBtn.setAttribute("aria-checked", nextBw === "on" ? "true" : "false");
+      bwToggleBtn.textContent = nextBw === "on" ? "B&W [ON]" : "B&W [OFF]";
+    });
+
     const avatarImageCache = new Map();
     const spreadTextureCache = new Map();
 
@@ -118,17 +220,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return entry;
     }
 
-    if (!reducedMotion && taglineEl) {
-      taglineEl.animate(
-        [
-          { opacity: 0, transform: "translate(-50%, 1.8vh)", filter: "blur(8px)" },
-          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
-        ],
-        { duration: 1000, delay: 140, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
-      );
-    }
-
-    // 1. Three.js 场景与相机初始化
+    // 1. Three.js 场景与相机初始化（匹配 Arc 大画幅弧形视角）
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
       antialias: true,
@@ -137,26 +229,26 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.72;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.65;
 
-    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.3);
-    keyLight.position.set(-3, 5, 6);
+    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.25);
+    keyLight.position.set(0, 3.8, 6.2);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 1.35);
-    rimLight.position.set(5, 3, -3.5);
+    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 1.05);
+    rimLight.position.set(4.5, 2.5, -3.5);
     scene.add(rimLight);
 
-    scene.add(new THREE.AmbientLight(0xdce6f2, 0.34));
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.24));
 
-    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
 
     function applyCameraLayout() {
       const w = rootEl.clientWidth || window.innerWidth;
@@ -165,131 +257,144 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.aspect = w / Math.max(1, h);
 
       if (w < h) {
-        camera.fov = 38;
-        camera.position.set(0, 0.18, 7.6);
+        camera.fov = 39;
+        camera.position.set(0, 0.12, 7.6);
         camera.lookAt(0, -0.02, 0);
       } else {
-        camera.fov = 26;
-        camera.position.set(0, 0.24, 8.2);
-        camera.lookAt(0, -0.04, 0);
+        camera.fov = 28;
+        camera.position.set(0, 0.18, 7.8);
+        camera.lookAt(0, -0.02, 0);
       }
       camera.updateProjectionMatrix();
     }
     applyCameraLayout();
     window.addEventListener("resize", applyCameraLayout);
 
-    // 2. 生成 Arcmarumo 风格 + 磨砂玻璃质感 VHS 纸套贴图与黑磁带壳贴图
+    // 2. 高还原度 Arcmarumo VHS 纸套贴图（做旧白擦边、大号压缩衬线字体、VHS 与地球标志）
     function createVhsSleeveTexture(spec) {
-      const W = 512;
-      const H = 820;
+      const W = 600;
+      const H = 900;
       const c = document.createElement("canvas");
       c.width = W;
       c.height = H;
       const ctx = c.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(c);
 
-      // 暗透磨砂底衬
-      const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, "rgba(22, 26, 32, 0.94)");
-      bg.addColorStop(0.55, "rgba(13, 16, 20, 0.92)");
-      bg.addColorStop(1, "rgba(8, 10, 14, 0.96)");
-      ctx.fillStyle = bg;
+      // 深黑复古卡纸底色
+      ctx.fillStyle = "#0e1013";
       ctx.fillRect(0, 0, W, H);
 
-      // 中央柔光主题色带
-      const glow = ctx.createRadialGradient(W * 0.5, H * 0.42, 24, W * 0.5, H * 0.42, 270);
-      glow.addColorStop(0, `${spec.accent}3a`);
-      glow.addColorStop(0.65, `${spec.accent}12`);
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
+      // 微弱主题渐变底光
+      const bandGrad = ctx.createLinearGradient(0, H * 0.22, W, H * 0.72);
+      bandGrad.addColorStop(0, "rgba(0,0,0,0)");
+      bandGrad.addColorStop(0.5, `${spec.accent}24`);
+      bandGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = bandGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 轻度复古做旧擦痕与颗粒
-      ctx.fillStyle = "rgba(255,255,255,0.03)";
-      for (let i = 0; i < 1100; i += 1) {
-        ctx.fillRect((i * 79) % W, (i * 151) % H, 2, 2);
+      // 纸套做旧划痕颗粒
+      ctx.fillStyle = "rgba(255,255,255,0.032)";
+      for (let i = 0; i < 1600; i += 1) {
+        ctx.fillRect((i * 83) % W, (i * 157) % H, 2, 2);
       }
 
-      // 外框做旧边缘高光（呼应 Arc VHS 盒缘磨损质感）
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(16, 16, W - 32, H - 32);
-
-      for (let i = 0; i < 42; i += 1) {
-        ctx.fillStyle = "rgba(255,255,255,0.16)";
-        ctx.fillRect((i * 47) % (W - 24) + 12, i % 2 === 0 ? 15 : H - 17, 6 + (i % 9), 2);
-      }
-
-      // 顶部 Home Video 标签栏
-      ctx.fillStyle = "rgba(255,255,255,0.58)";
-      ctx.font = "500 16px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("DEVIN'S NEST · HOME VIDEO", W / 2, 54);
-
-      ctx.strokeStyle = `${spec.accent}55`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(34, 72);
-      ctx.lineTo(W - 34, 72);
-      ctx.stroke();
-
-      // 视窗取景框 + 同心盘符号
+      // 外框内细线与折痕擦伤（还原 Arc VHS 做旧边缘）
       ctx.strokeStyle = `${spec.accent}66`;
       ctx.lineWidth = 2;
-      ctx.strokeRect(46, 102, W - 92, 320);
+      ctx.strokeRect(20, 20, W - 40, H - 40);
+
+      for (let i = 0; i < 75; i += 1) {
+        const edge = i % 4;
+        ctx.fillStyle = `rgba(255,255,255,${(0.14 + (i % 5) * 0.08).toFixed(2)})`;
+        if (edge === 0) ctx.fillRect((i * 53) % (W - 30) + 15, 2, 6 + (i % 14), 4);
+        else if (edge === 1) ctx.fillRect((i * 61) % (W - 30) + 15, H - 6, 6 + (i % 14), 4);
+        else if (edge === 2) ctx.fillRect(2, (i * 71) % (H - 30) + 15, 4, 8 + (i % 18));
+        else ctx.fillRect(W - 6, (i * 79) % (H - 30) + 15, 4, 8 + (i % 18));
+      }
+
+      // 顶部 Home Video 印记
+      ctx.fillStyle = spec.accent;
+      ctx.font = 'italic 400 22px "Libre Caslon Display", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.fillText("Home Video", W / 2, 62);
+
+      // 中间取景框 + 编号徽记
+      ctx.fillStyle = "#151920";
+      ctx.fillRect(46, 86, W - 92, 340);
+      ctx.strokeStyle = `${spec.accent}88`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, 86, W - 92, 340);
 
       const cx = W / 2;
-      const cy = 262;
-      ctx.strokeStyle = `${spec.accent}88`;
+      const cy = 256;
+      const orbGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 170);
+      orbGrad.addColorStop(0, `${spec.accent}52`);
+      orbGrad.addColorStop(0.6, `${spec.accent}18`);
+      orbGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = orbGrad;
+      ctx.fillRect(48, 88, W - 96, 336);
+
+      ctx.strokeStyle = `${spec.accent}aa`;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 94, 0, Math.PI * 2);
       ctx.stroke();
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.beginPath();
-      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 56, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = spec.accent;
-      ctx.font = "700 20px ui-monospace, monospace";
-      ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 7);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 22px ui-monospace, Menlo, monospace";
+      ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 8);
 
-      // 大号凝聚衬线标题（参考 Arc 大字排版）
+      // 大号凝聚衬线主标题（仿 Arc 纵向拉伸大字效果）
+      const words = spec.title.toUpperCase().split(/\s+/);
+      ctx.save();
       ctx.fillStyle = spec.accent;
-      ctx.font = '400 72px "Libre Caslon Display", Georgia, serif';
-      ctx.fillText(spec.title.toUpperCase(), W / 2, 535);
+      ctx.textAlign = "center";
+      if (words.length >= 2) {
+        ctx.font = '400 94px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText(words[0], W / 2, 540);
+        ctx.font = '400 84px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText(words.slice(1).join(" "), W / 2, 636);
+      } else {
+        ctx.font = '400 104px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText(words[0], W / 2, 578);
+      }
+      ctx.restore();
 
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
       ctx.font = "500 24px Inter, -apple-system, sans-serif";
-      ctx.fillText(spec.zhTitle, W / 2, 592);
+      ctx.fillText(spec.zhTitle, W / 2, 706);
 
-      // 底部 VHS 角标 + 编号 + 地球徽章
+      // 底部左 VHS 标 / 中年份 / 右线框地球（完全还原 Arc）
       ctx.textAlign = "left";
       ctx.strokeStyle = spec.accent;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(36, H - 78, 66, 36);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(40, H - 82, 72, 40);
       ctx.fillStyle = spec.accent;
-      ctx.font = "800 20px Inter, sans-serif";
-      ctx.fillText("VHS", 48, H - 53);
+      ctx.font = "800 22px Inter, sans-serif";
+      ctx.fillText("VHS", 53, H - 54);
 
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(255,255,255,0.52)";
-      ctx.font = "600 18px ui-monospace, monospace";
-      ctx.fillText("TAPE 2026", W / 2, H - 53);
+      ctx.fillStyle = spec.accent;
+      ctx.font = '600 20px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText("2026", W / 2, H - 54);
 
-      // 右下角极简线框地球徽标
-      const gx = W - 66;
-      const gy = H - 60;
+      const gx = W - 74;
+      const gy = H - 62;
       ctx.strokeStyle = spec.accent;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.ellipse(gx, gy, 24, 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy, 28, 16, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(gx, gy, 10, 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy, 11, 16, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(gx - 24, gy);
-      ctx.lineTo(gx + 24, gy);
+      ctx.moveTo(gx - 28, gy);
+      ctx.lineTo(gx + 28, gy);
       ctx.stroke();
 
       const tex = new THREE.CanvasTexture(c);
@@ -307,19 +412,19 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const ctx = c.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(c);
 
-      // 黑色磨砂塑料磁带外壳
-      ctx.fillStyle = "#12151a";
+      // 哑光黑塑料磁带外壳
+      ctx.fillStyle = "#101216";
       ctx.fillRect(0, 0, W, H);
 
-      // 顶部抓握凹槽纹路（Arc 中突出纸盒的一截特征）
-      ctx.fillStyle = "#1c2128";
-      ctx.fillRect(28, 14, W - 56, 38);
-      for (let x = 48; x < W - 48; x += 14) {
-        ctx.fillStyle = "#0b0d10";
-        ctx.fillRect(x, 20, 6, 26);
+      // 顶部抓握防滑纹理（Arc 居中突出磁带头标配特征）
+      ctx.fillStyle = "#1b1f26";
+      ctx.fillRect(24, 12, W - 48, 44);
+      for (let x = 44; x < W - 44; x += 13) {
+        ctx.fillStyle = "#08090c";
+        ctx.fillRect(x, 18, 5, 32);
       }
 
-      // 磁带贴纸标签区
+      // 中央磁带标签与双卷轴视窗
       ctx.fillStyle = "#ebe6dc";
       ctx.beginPath();
       ctx.roundRect(42, 74, W - 84, 184, 12);
@@ -332,13 +437,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.font = "700 18px ui-monospace, monospace";
       ctx.fillText(`VHS C-90 · ${spec.code} ${spec.title}`, 60, 97);
 
-      // 双卷轴视窗
       ctx.fillStyle = "#161b22";
       ctx.beginPath();
       ctx.roundRect(110, 126, W - 220, 92, 46);
       ctx.fill();
 
-      // 左右磁带盘齿
       for (const rx of [165, W - 165]) {
         ctx.strokeStyle = "#cbd5e1";
         ctx.lineWidth = 4;
@@ -688,12 +791,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return clone;
     }
 
-    // 3. 构建 16 盘 3D 弧形扇盘 VHS 磁带
-    const TAPE_W = 1.24;
-    const TAPE_H = 1.96;
-    const TAPE_D = 0.22;
+    // 3. 构建 16 盘大尺寸 Arc VHS 磁带（实心不透内衬 + 居中盒顶抽出黑卡带）
+    const TAPE_W = 1.48;
+    const TAPE_H = 2.24;
+    const TAPE_D = 0.24;
 
-    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.90, TAPE_H * 0.58, TAPE_D * 0.68);
+    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.88, TAPE_H * 0.56, TAPE_D * 0.62);
     const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D);
 
     const tapes = [];
@@ -706,21 +809,23 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
       const spineMat = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(spec.spine),
-        roughness: 0.42,
-        clearcoat: 0.65,
+        roughness: 0.45,
+        clearcoat: 0.55,
         transparent: true,
-        opacity: 0.94,
+        opacity: 1,
       });
 
+      // 不透明纸套封面贴图（用颜色亮度配合两侧渐暗，彻底避免内藏黑磁带透出重影）
       const sleeveFrontMat = new THREE.MeshPhysicalMaterial({
         map: sleeveTex,
-        roughness: 0.28,
-        metalness: 0.08,
-        clearcoat: 0.88,
-        clearcoatRoughness: 0.2,
+        color: new THREE.Color(0xffffff),
+        roughness: 0.34,
+        metalness: 0.06,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.22,
         transparent: true,
-        opacity: 0.95,
-        envMapIntensity: 0.95,
+        opacity: 1,
+        envMapIntensity: 0.85,
       });
 
       const sleeveMesh = new THREE.Mesh(sleeveGeo, [
@@ -736,17 +841,18 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
       const cassetteMat = new THREE.MeshPhysicalMaterial({
         map: shellTex,
+        color: new THREE.Color(0xffffff),
         roughness: 0.5,
         metalness: 0.15,
         clearcoat: 0.35,
         transparent: true,
-        opacity: 0.98,
+        opacity: 1,
       });
       const cassetteSideMat = new THREE.MeshStandardMaterial({
-        color: 0x111519,
-        roughness: 0.65,
+        color: 0x101216,
+        roughness: 0.68,
         transparent: true,
-        opacity: 0.98,
+        opacity: 1,
       });
       const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [
         cassetteSideMat,
@@ -756,8 +862,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         cassetteMat,
         cassetteSideMat,
       ]);
-      // 初始缩在磁带盒里，选中居中时向上抽出一截！
-      cassetteMesh.position.set(0, 0.26, -0.02);
+      cassetteMesh.position.set(0, 0.24, -0.02);
 
       const group = new THREE.Group();
       group.add(cassetteMesh);
@@ -958,9 +1063,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     }
 
-    // 5. 磁带扇盘状态与交互逻辑
+    // 5. Arc 扇盘交互与 J-Card 翻页状态机
     let activeTapeIndex = 0;
-    let carouselPos = 0; // 连续浮点索引（顺滑插值旋转）
+    let carouselPos = 0;
     let readerState = "idle"; // idle | opening | open | closing
     let activeOpenIndex = -1;
     let currentSpread = 0;
@@ -985,21 +1090,21 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
     function updateCaptionUI() {
       const spec = specs[activeTapeIndex];
+      const persona = spec ? personaById.get(spec.personaId) : null;
       if (!spec) return;
-      if (captionCodeEl) captionCodeEl.textContent = `${spec.code} · ${spec.tag}`;
-      if (captionZhEl) captionZhEl.textContent = spec.zhTitle;
-      if (captionTitleEl) {
-        captionTitleEl.textContent = spec.title.toUpperCase();
-        captionTitleEl.style.color = spec.accent;
+      if (captionTitleEl) captionTitleEl.textContent = spec.title.toUpperCase();
+      if (captionSummaryEl) {
+        captionSummaryEl.textContent = `${spec.zhTitle} · ${persona?.headline || ""}`;
       }
-      if (playBtn) playBtn.style.borderColor = `${spec.accent}66`;
+      if (captionTagsEl) {
+        captionTagsEl.textContent = `${spec.code} // ${spec.tag} • ${persona?.badge?.toUpperCase() || "ARCHIVE"}`;
+      }
     }
     updateCaptionUI();
 
     function selectTape(nextIndex) {
       if (readerState !== "idle") return;
-      const wrapped = ((nextIndex % N) + N) % N;
-      activeTapeIndex = wrapped;
+      activeTapeIndex = ((nextIndex % N) + N) % N;
       updateCaptionUI();
     }
 
@@ -1020,14 +1125,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const visH = 2 * dist * Math.tan(halfFovRad);
       const visW = visH * aspect;
       const openFullWidth = READ_W * 2.08;
-      const scaleByW = (visW * (w < h ? 0.94 : 0.62)) / openFullWidth;
-      const scaleByH = (visH * 0.72) / (READ_H * 1.08);
-      targetReadScale = Math.max(0.42, Math.min(1.15, Math.min(scaleByW, scaleByH)));
+      const scaleByW = (visW * (w < h ? 0.94 : 0.60)) / openFullWidth;
+      const scaleByH = (visH * 0.68) / (READ_H * 1.08);
+      targetReadScale = Math.max(0.42, Math.min(1.12, Math.min(scaleByW, scaleByH)));
 
       targetReadPos
         .copy(camera.position)
         .addScaledVector(tempForward, dist)
-        .addScaledVector(tempUp, w < h ? -0.06 : 0.02);
+        .addScaledVector(tempUp, w < h ? -0.05 : 0.02);
       targetReadQuat.copy(camera.quaternion).multiply(tiltQuat);
     }
 
@@ -1192,7 +1297,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       pullStartScale = readerRoot.scale.x;
     }
 
-    // 6. 鼠标悬停 [PLAY TAPE] + 侧边点击旋转切盘 + 居中点击取出翻页
+    // 6. Arc 光标提示 [PLAY TAPE] / [SELECT] + 滚轮与点击交互
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
@@ -1223,8 +1328,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         rootEl.style.cursor = "pointer";
         if (cursorBadgeEl) {
           cursorBadgeEl.textContent = hoveredTapeIndex === activeTapeIndex ? "[PLAY TAPE]" : "[SELECT]";
-          cursorBadgeEl.style.left = `${clientX - rect.left + 14}px`;
-          cursorBadgeEl.style.top = `${clientY - rect.top - 14}px`;
+          cursorBadgeEl.style.left = `${clientX + 16}px`;
+          cursorBadgeEl.style.top = `${clientY - 12}px`;
           cursorBadgeEl.classList.remove("hidden");
         }
       } else {
@@ -1261,11 +1366,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         if (hits.length > 0) {
           const idx = hits[0].object?.userData?.tapeIndex;
           if (typeof idx === "number") {
-            if (idx === activeTapeIndex) {
-              openActiveTape(idx);
-            } else {
-              selectTape(idx);
-            }
+            if (idx === activeTapeIndex) openActiveTape(idx);
+            else selectTape(idx);
           }
         }
         return;
@@ -1275,18 +1377,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         const pageHits = raycaster.intersectObjects([rightHitPlane, leftHitPlane], false);
         if (pageHits.length > 0) {
           const hitObj = pageHits[0].object;
-          if (hitObj === rightHitPlane && currentSpread < 2) {
-            flipToSpread(currentSpread + 1);
-          } else if (hitObj === leftHitPlane && currentSpread > 0) {
-            flipToSpread(currentSpread - 1);
-          }
+          if (hitObj === rightHitPlane && currentSpread < 2) flipToSpread(currentSpread + 1);
+          else if (hitObj === leftHitPlane && currentSpread > 0) flipToSpread(currentSpread - 1);
         } else {
           closeActiveBook();
         }
       }
     });
 
-    // 支持触控左右滑切换磁带，同时保留页面纵向滚动到 Bento 区域
+    // 触控左右滑 + 横向/Shift 滚轮切盘（保留页面向下滚至博客 Bento 能力）
     let touchStartX = 0;
     let touchStartY = 0;
     rootEl.addEventListener(
@@ -1312,7 +1411,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       { passive: true },
     );
 
-    // 支持横向滚轮 / Shift+滚轮切换磁带，纵向滚轮不拦截页面下滑
     let wheelCooldownAt = 0;
     rootEl.addEventListener(
       "wheel",
@@ -1370,7 +1468,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return d;
     }
 
-    // 7. 主渲染循环：Arc 弧形磁带扇盘 + 顶部半抽出卡带 + 方案 A 折页翻页
+    // 7. 主渲染循环：Arc 3+2 扇盘 + 顶部抽盒 + 方案 A 取出折页翻页
     let lastFrameMs = performance.now();
     const startMs = lastFrameMs;
 
@@ -1386,7 +1484,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const dt = Math.min(rawDt, 0.05);
       const elapsed = (now - startMs) / 1000;
 
-      // 最短路径平滑转动弧形转盘
       const targetDelta = shortestCircularDelta(activeTapeIndex, carouselPos, N);
       carouselPos += targetDelta * Math.min(1, dt * 8.5);
 
@@ -1396,14 +1493,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const w = rootEl.clientWidth || window.innerWidth;
       const h = rootEl.clientHeight || window.innerHeight;
       const isMobile = w < h;
-      const radius = isMobile ? 5.2 : 6.4;
-      const stepAngle = isMobile ? 0.30 : 0.285;
+      const radius = isMobile ? 5.2 : 6.1;
+      const stepAngle = isMobile ? 0.34 : 0.335;
 
       for (let idx = 0; idx < N; idx += 1) {
         const tape = tapes[idx];
         const delta = shortestCircularDelta(idx, carouselPos, N);
         const absDelta = Math.abs(delta);
-        const visibleRange = isMobile ? 2.6 : 3.2;
+        const visibleRange = isMobile ? 2.4 : 2.75;
 
         if (absDelta > visibleRange && idx !== activeOpenIndex) {
           tape.group.visible = false;
@@ -1411,36 +1508,39 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         }
         if (idx !== activeOpenIndex) tape.group.visible = true;
 
-        // 圆弧扇形坐标：居中磁带正对前移，两侧向外微偏成拱形
+        // Arc 弧形扇盘：中间正立前推，左右外斜入暗
         const theta = delta * stepAngle;
         const arcX = Math.sin(theta) * radius;
-        const arcZ = (Math.cos(theta) - 1) * radius * 0.65 - absDelta * 0.14;
-        const arcY = -0.14 - absDelta * absDelta * 0.055;
+        const arcZ = (Math.cos(theta) - 1) * radius * 0.72 - absDelta * 0.22;
+        const arcY = -0.02 - absDelta * absDelta * 0.08;
 
         const isCenterFocus = absDelta < 0.32;
         const isHovered = readerState === "idle" && idx === hoveredTapeIndex;
-        const targetLift = isHovered ? 0.10 : 0;
+        const targetLift = isHovered ? 0.08 : 0;
         tape.hoverLift += (targetLift - tape.hoverLift) * Math.min(1, dt * 10);
 
-        // 居中的那一盘自动将黑色磁带壳从纸盒顶部向上抽出一截（Arc 核心视觉标记）
+        // 仅居中一盘从顶口抽出一截黑色带槽磁带头
         const targetPull = isCenterFocus && readerState === "idle" ? 1 : 0;
-        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 7);
-        tape.cassetteMesh.position.y = 0.24 + tape.pullUp * 0.36;
+        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 7.5);
+        tape.cassetteMesh.position.y = 0.22 + tape.pullUp * 0.42;
+        tape.cassetteMesh.visible = tape.pullUp > 0.04;
 
         tape.group.position.set(arcX, arcY + tape.hoverLift, arcZ);
-        tape.group.rotation.y = -theta * 0.42;
-        tape.group.rotation.z = -theta * 0.22;
+        tape.group.rotation.y = -theta * 0.45;
+        tape.group.rotation.z = -theta * 0.28;
 
-        // 左右越向外越暗融入雾林
-        const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.35) / (visibleRange - 1.25));
-        const baseFocusOpacity = (isCenterFocus ? 0.98 : 0.72) * edgeFade * (1 - shelfDim * 0.88);
-        tape.sleeveFrontMat.opacity = baseFocusOpacity;
-        tape.spineMat.opacity = baseFocusOpacity * 0.92;
-        tape.cassetteMat.opacity = Math.min(1, baseFocusOpacity * 1.05);
-        tape.cassetteSideMat.opacity = Math.min(1, baseFocusOpacity * 1.05);
+        // 使用材质亮度暗化两侧，保持盒面不透背后磁带，边缘再入雾淡出
+        const shade = isCenterFocus ? 1.0 : Math.max(0.28, 0.56 - (absDelta - 1) * 0.22);
+        const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.55) / (visibleRange - 1.45));
+        const openFade = 1 - shelfDim * 0.92;
+        tape.sleeveFrontMat.color.setScalar(shade);
+        tape.sleeveFrontMat.opacity = edgeFade * openFade;
+        tape.spineMat.opacity = edgeFade * openFade;
+        tape.cassetteMat.opacity = edgeFade * openFade;
+        tape.cassetteSideMat.opacity = edgeFade * openFade;
       }
 
-      // 方案 A：打开 J-Card 小册子翻页动画
+      // 方案 A：点击居中磁带后取出并展开 J-Card 3D 折页
       if (readerState === "opening" && activeOpenIndex >= 0) {
         stateClock += dt;
         computeReadingPose();
@@ -1537,60 +1637,241 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     width: 100%;
     height: 100vh;
     overflow: hidden;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
+  .vhs-crt-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    transition: filter 0.3s ease;
+  }
+
+  .vhs-stage[data-bw="on"] .vhs-crt-screen {
+    filter: grayscale(1) contrast(1.08);
+  }
+
+  .vhs-stage[data-bw="on"] .vhs-forest-tint {
+    backdrop-filter: grayscale(1) contrast(1.08);
+    -webkit-backdrop-filter: grayscale(1) contrast(1.08);
+  }
+
+  /* 晨雾森林融合成暗透显像管内景（保留松林剪影与晨雾层次） */
   .vhs-forest-tint {
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.72) 86%, rgba(5, 7, 10, 0.92) 100%),
-      linear-gradient(180deg, rgba(8, 12, 16, 0.16) 0%, rgba(8, 12, 16, 0.22) 55%, rgba(8, 10, 14, 0.94) 94%);
+      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.48) 78%, rgba(3, 4, 6, 0.90) 100%),
+      linear-gradient(180deg, rgba(6, 8, 12, 0.22) 0%, rgba(6, 8, 12, 0.08) 44%, rgba(5, 6, 9, 0.86) 94%);
   }
 
+  /* Arc CRT 扫描线 */
   .vhs-crt-scanlines {
     position: absolute;
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    opacity: 0.22;
+    opacity: 0.34;
     background-image: repeating-linear-gradient(
       to bottom,
-      rgba(255, 255, 255, 0.04) 0px,
-      rgba(255, 255, 255, 0.04) 1px,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
       transparent 1px,
       transparent 3px
     );
   }
 
+  /* Arc 水平慢速扫频暗条 */
+  .vhs-crt-roll {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 110px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.035), transparent);
+    animation: crtRollSweep 9s linear infinite;
+  }
+
+  @keyframes crtRollSweep {
+    0% { top: -15%; }
+    100% { top: 110%; }
+  }
+
+  /* Arc 右上角玻璃斜光反光 */
+  .vhs-crt-reflection {
+    position: absolute;
+    top: -10%;
+    right: 12%;
+    width: 18vw;
+    height: 45vh;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 100%);
+    transform: skewX(-24deg);
+  }
+
+  /* Arc 黑曜石圆角外框（内凹电视屏幕边界） */
+  .vhs-crt-bezel {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    border-radius: 26px;
+    box-shadow:
+      inset 0 0 0 10px rgba(3, 4, 6, 0.92),
+      inset 0 0 38px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 10px rgba(255, 255, 255, 0.06);
+  }
+
+  /* 顶部 VCR OSD 栏（右端预留 GitHub 角标间距） */
+  .vhs-head {
+    position: absolute;
+    top: 28px;
+    left: 36px;
+    right: 88px;
+    z-index: 7;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    color: rgba(235, 238, 242, 0.85);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .vhs-head-left {
+    display: flex;
+    align-items: center;
+    gap: 44px;
+  }
+
+  .vhs-home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vhs-burger {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2.5px;
+    width: 11px;
+  }
+  .vhs-burger span {
+    display: block;
+    height: 1.5px;
+    background: currentColor;
+  }
+
+  .vhs-osd-time {
+    color: rgba(235, 238, 242, 0.72);
+  }
+
+  .vhs-head-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .vhs-arc-brand {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .vhs-arc-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+    width: 44px;
+  }
+  .vhs-arc-bars span {
+    display: block;
+    height: 3px;
+    border-radius: 1px;
+  }
+  .vhs-arc-bars span:nth-child(1) { background: #38bdf8; }
+  .vhs-arc-bars span:nth-child(2) { background: #4ade80; }
+  .vhs-arc-bars span:nth-child(3) { background: #facc15; }
+  .vhs-arc-bars span:nth-child(4) { background: #fb923c; }
+  .vhs-arc-bars span:nth-child(5) { background: #ef4444; }
+
+  .vhs-arc-name {
+    font-family: "Inter", -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: #fff;
+  }
+
+  .vhs-arc-year {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 4px;
+    padding-top: 3px;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .vhs-head-right {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .vhs-osd-link,
+  .vhs-osd-btn {
+    color: rgba(235, 238, 242, 0.8);
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .vhs-osd-link:hover,
+  .vhs-osd-btn:hover {
+    color: #fff;
+  }
+
   .vhs-tagline {
     position: absolute;
     left: 50%;
-    top: 12vh;
+    top: 10.5vh;
     transform: translateX(-50%);
     z-index: 3;
     width: max-content;
     max-width: 90vw;
     text-align: center;
     pointer-events: none;
-    transition: opacity 0.35s ease, transform 0.35s ease;
+    transition: opacity 0.32s ease;
   }
 
   .vhs-stage[data-reader-state="open"] .vhs-tagline,
   .vhs-stage[data-reader-state="opening"] .vhs-tagline {
     opacity: 0;
-    transform: translate(-50%, -1.8vh);
   }
 
   .vhs-tagline :global(.cover-tittle) {
     margin: 0;
-    font-size: max(16px, 1.35vw);
-    font-weight: 400;
+    font-family: "MaokenZhuyuanTi", "Inter", sans-serif;
+    font-size: max(14px, 1vw);
     letter-spacing: 0.18em;
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.72);
+    color: rgba(255, 255, 255, 0.68);
   }
 
   .vhs-canvas {
@@ -1603,117 +1884,134 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     display: block;
   }
 
-  .vhs-cursor-badge {
-    position: absolute;
-    z-index: 8;
-    pointer-events: none;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: rgba(12, 16, 22, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    color: #f8fafc;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  }
-  .vhs-cursor-badge.hidden {
-    display: none;
-  }
-
-  .vhs-caption-bar {
+  /* Arc 纯等宽底栏字幕（无盒框） */
+  .vhs-caption {
     position: absolute;
     left: 50%;
     bottom: 78px;
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 18px;
-    padding: 10px 18px;
-    border-radius: 20px;
-    background: rgba(12, 16, 22, 0.56);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    text-align: center;
+    max-width: min(560px, 90vw);
     transition: opacity 0.28s ease, transform 0.28s ease;
-    max-width: calc(100vw - 24px);
   }
 
-  .vhs-caption-bar.is-hidden {
+  .vhs-caption.is-hidden {
     opacity: 0;
     pointer-events: none;
     transform: translate(-50%, 10px);
   }
 
-  .vhs-nav-arrow {
-    width: 34px;
-    height: 34px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.2s ease, transform 0.2s ease;
-  }
-  .vhs-nav-arrow:hover {
-    background: rgba(255, 255, 255, 0.18);
-    transform: scale(1.06);
-  }
-
-  .vhs-caption-center {
-    display: flex;
-    flex-direction: column;
+  .vhs-caption-row {
+    display: inline-flex;
     align-items: center;
-    text-align: center;
-    min-width: 190px;
+    gap: 14px;
   }
 
-  .vhs-caption-eyebrow {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  .vhs-cap-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #fff;
+  }
+
+  .vhs-cap-step {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.6);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 2px 6px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .vhs-cap-step:hover {
+    color: #fff;
+  }
+
+  .vhs-cap-summary {
+    margin: 4px 0 2px;
     font-size: 11px;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.72);
-    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.45;
   }
 
-  .vhs-dot-sep {
-    margin: 0 5px;
-    opacity: 0.5;
+  .vhs-cap-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.56);
   }
 
-  .vhs-caption-title {
-    font-family: "Libre Caslon Display", Georgia, serif;
-    font-size: 22px;
-    line-height: 1.15;
-    letter-spacing: 0.04em;
-    margin-top: 2px;
-  }
-
-  .vhs-play-pill {
-    margin-top: 6px;
-    padding: 4px 12px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(255, 255, 255, 0.1);
-    color: #f8fafc;
-    font-size: 11px;
-    font-weight: 600;
+  .vhs-cap-play {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.88);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 2px 4px;
     cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .vhs-play-pill:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: translateY(-1px);
+  .vhs-cap-play:hover {
+    color: #fff;
   }
 
+  /* 底部四栏 VCR OSD */
+  .vhs-foot {
+    position: absolute;
+    bottom: 26px;
+    left: 36px;
+    right: 36px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: rgba(235, 238, 242, 0.78);
+    pointer-events: none;
+  }
+
+  .vhs-foot-left,
+  .vhs-foot-right {
+    display: flex;
+    align-items: center;
+    gap: 44px;
+    pointer-events: auto;
+  }
+
+  .vhs-cursor-badge {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    padding: 2px 7px;
+    background: rgba(8, 10, 14, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .vhs-cursor-badge.hidden {
+    display: none;
+  }
+
+  /* J-Card 展开后翻页控制条 */
   .vhs-reader-bar {
     position: absolute;
     left: 50%;
-    bottom: 84px;
+    bottom: 82px;
     transform: translateX(-50%);
     z-index: 7;
     display: inline-flex;
@@ -1721,7 +2019,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     gap: 8px;
     padding: 7px 14px;
     border-radius: 9999px;
-    background: rgba(15, 20, 26, 0.78);
+    background: rgba(15, 20, 26, 0.82);
     backdrop-filter: blur(22px) saturate(165%);
     -webkit-backdrop-filter: blur(22px) saturate(165%);
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1739,6 +2037,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     background: transparent;
     border: none;
     color: rgba(255, 255, 255, 0.88);
+    font-family: "Inter", sans-serif;
     font-size: 12px;
     font-weight: 500;
     padding: 5px 10px;
@@ -1776,6 +2075,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     background: rgba(255, 255, 255, 0.94);
     color: #0f172a;
     text-decoration: none;
+    font-family: "Inter", sans-serif;
     font-size: 12px;
     font-weight: 600;
   }
@@ -1790,27 +2090,59 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       height: 100dvh;
     }
 
+    .vhs-crt-bezel {
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 5px rgba(3, 4, 6, 0.92), inset 0 0 22px rgba(0, 0, 0, 0.85);
+    }
+
+    .vhs-head {
+      top: 18px;
+      left: 16px;
+      right: 54px;
+      font-size: 10px;
+    }
+
+    .vhs-head-left {
+      gap: 12px;
+    }
+
+    .vhs-osd-time,
+    .vhs-head-right,
+    .vhs-cap-sep {
+      display: none;
+    }
+
+    .vhs-cap-meta {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vhs-arc-bars {
+      width: 28px;
+    }
+
+    .vhs-arc-name {
+      font-size: 18px;
+    }
+
     .vhs-tagline {
       top: 10vh;
     }
 
-    .vhs-tagline :global(.cover-tittle) {
-      font-size: 18px;
-      letter-spacing: 0.12em;
+    .vhs-caption {
+      bottom: 70px;
     }
 
-    .vhs-caption-bar {
-      bottom: 68px;
-      gap: 10px;
-      padding: 8px 12px;
+    .vhs-foot {
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      font-size: 10px;
     }
 
-    .vhs-caption-center {
-      min-width: 165px;
-    }
-
-    .vhs-caption-title {
-      font-size: 19px;
+    .vhs-foot-left,
+    .vhs-foot-right {
+      gap: 12px;
     }
 
     .vhs-reader-bar {
@@ -1823,6 +2155,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     .vhs-reader-cta {
       font-size: 11px;
       padding: 4px 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vhs-crt-roll {
+      animation: none !important;
     }
   }
 </style>
