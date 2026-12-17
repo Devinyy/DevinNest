@@ -1,0 +1,1828 @@
+---
+import { FROSTED_BOOKS } from "../data/frosted_books";
+import { HERO_PERSONAS } from "../data/personas";
+
+const tapesJson = JSON.stringify(FROSTED_BOOKS);
+const personasJson = JSON.stringify(HERO_PERSONAS);
+---
+
+<div
+  id="vhsTapesStage"
+  class="vhs-stage"
+  data-vhs-mode="jcard"
+  data-reader-state="idle"
+  aria-label="Devin's Nest 3D 磨砂 VHS 磁带首页（方案 A：取出折页翻阅）"
+>
+  <!-- 晨雾森林氛围融合层 + 极轻 VHS 扫描线纹理 -->
+  <div class="vhs-forest-tint" aria-hidden="true"></div>
+  <div class="vhs-crt-scanlines" aria-hidden="true"></div>
+
+  <!-- 极简主标语 -->
+  <div id="vhsTagline" class="vhs-tagline">
+    <slot name="headline">
+      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+    </slot>
+  </div>
+
+  <!-- Three.js 3D 弧形磁带扇盘 + 磁带本体抽出 + J-Card 折页翻页画布 -->
+  <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
+
+  <!-- 悬浮光标提示胶囊 [PLAY TAPE] -->
+  <div id="vhsCursorBadge" class="vhs-cursor-badge hidden" aria-hidden="true">[PLAY TAPE]</div>
+
+  <!-- 底部当前选中磁带字幕栏与左右切盘按钮 -->
+  <div id="vhsCaptionBar" class="vhs-caption-bar" aria-live="polite">
+    <button type="button" id="vhsPrevTapeBtn" class="vhs-nav-arrow" aria-label="上一盘磁带">‹</button>
+    <div class="vhs-caption-center">
+      <div class="vhs-caption-eyebrow">
+        <span id="vhsCaptionCode">01 · BLOG ARCHIVE</span>
+        <span class="vhs-dot-sep">·</span>
+        <span id="vhsCaptionZh">探索 · AI 与长文</span>
+      </div>
+      <div id="vhsCaptionTitle" class="vhs-caption-title">EXPLORER</div>
+      <button type="button" id="vhsPlayBtn" class="vhs-play-pill">
+        ▶ 取出磁带阅读
+      </button>
+    </div>
+    <button type="button" id="vhsNextTapeBtn" class="vhs-nav-arrow" aria-label="下一盘磁带">›</button>
+  </div>
+
+  <!-- 方案 A 专属：展开 J-Card 内页小册子后的翻页控制条 -->
+  <div id="vhsReaderBar" class="vhs-reader-bar hidden" role="toolbar" aria-label="磁带折页控制">
+    <button type="button" id="vhsPrevPageBtn" class="vhs-reader-btn" aria-label="上一页">
+      ‹ 上一页
+    </button>
+    <span id="vhsPageIndicator" class="vhs-reader-indicator">01 / 03</span>
+    <button type="button" id="vhsNextPageBtn" class="vhs-reader-btn" aria-label="下一页">
+      下一页 ›
+    </button>
+    <span class="vhs-reader-divider" aria-hidden="true"></span>
+    <a id="vhsReaderCta" href="/bloglist" class="vhs-reader-cta">
+      进入探索 →
+    </a>
+    <button type="button" id="vhsCloseBookBtn" class="vhs-reader-btn vhs-reader-close" aria-label="合上插回磁带">
+      合上插回
+    </button>
+  </div>
+</div>
+
+<script id="vhs-tapes-data" type="application/json" is:inline set:html={tapesJson}></script>
+<script id="vhs-personas-data" type="application/json" is:inline set:html={personasJson}></script>
+
+<script type="module" is:inline>
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const dataEl = document.getElementById("vhs-tapes-data");
+  const personasDataEl = document.getElementById("vhs-personas-data");
+  const rootEl = document.getElementById("vhsTapesStage");
+  const canvasEl = document.getElementById("vhsTapesCanvas");
+  const taglineEl = document.getElementById("vhsTagline");
+  const cursorBadgeEl = document.getElementById("vhsCursorBadge");
+  const captionBarEl = document.getElementById("vhsCaptionBar");
+  const captionCodeEl = document.getElementById("vhsCaptionCode");
+  const captionZhEl = document.getElementById("vhsCaptionZh");
+  const captionTitleEl = document.getElementById("vhsCaptionTitle");
+  const prevTapeBtn = document.getElementById("vhsPrevTapeBtn");
+  const nextTapeBtn = document.getElementById("vhsNextTapeBtn");
+  const playBtn = document.getElementById("vhsPlayBtn");
+
+  const readerBarEl = document.getElementById("vhsReaderBar");
+  const prevPageBtn = document.getElementById("vhsPrevPageBtn");
+  const nextPageBtn = document.getElementById("vhsNextPageBtn");
+  const pageIndicatorEl = document.getElementById("vhsPageIndicator");
+  const readerCtaEl = document.getElementById("vhsReaderCta");
+  const closeBookBtn = document.getElementById("vhsCloseBookBtn");
+
+  if (dataEl && personasDataEl && rootEl && canvasEl) {
+    const specs = JSON.parse(dataEl.textContent || "[]");
+    const personasList = JSON.parse(personasDataEl.textContent || "[]");
+    const personaById = new Map(personasList.map((p) => [p.id, p]));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const N = specs.length;
+
+    const avatarImageCache = new Map();
+    const spreadTextureCache = new Map();
+
+    function getPersonaAvatarImage(persona) {
+      if (!persona?.avatar) return null;
+      if (avatarImageCache.has(persona.id)) return avatarImageCache.get(persona.id);
+      const entry = { img: new Image(), loaded: false, listeners: [] };
+      entry.img.crossOrigin = "anonymous";
+      entry.img.onload = () => {
+        entry.loaded = true;
+        entry.listeners.splice(0).forEach((fn) => fn());
+      };
+      entry.img.src = persona.avatar;
+      avatarImageCache.set(persona.id, entry);
+      return entry;
+    }
+
+    if (!reducedMotion && taglineEl) {
+      taglineEl.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 1.8vh)", filter: "blur(8px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1000, delay: 140, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
+      );
+    }
+
+    // 1. Three.js 场景与相机初始化
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.72;
+
+    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.3);
+    keyLight.position.set(-3, 5, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 1.35);
+    rimLight.position.set(5, 3, -3.5);
+    scene.add(rimLight);
+
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.34));
+
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+
+    function applyCameraLayout() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+
+      if (w < h) {
+        camera.fov = 38;
+        camera.position.set(0, 0.18, 7.6);
+        camera.lookAt(0, -0.02, 0);
+      } else {
+        camera.fov = 26;
+        camera.position.set(0, 0.24, 8.2);
+        camera.lookAt(0, -0.04, 0);
+      }
+      camera.updateProjectionMatrix();
+    }
+    applyCameraLayout();
+    window.addEventListener("resize", applyCameraLayout);
+
+    // 2. 生成 Arcmarumo 风格 + 磨砂玻璃质感 VHS 纸套贴图与黑磁带壳贴图
+    function createVhsSleeveTexture(spec) {
+      const W = 512;
+      const H = 820;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      // 暗透磨砂底衬
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "rgba(22, 26, 32, 0.94)");
+      bg.addColorStop(0.55, "rgba(13, 16, 20, 0.92)");
+      bg.addColorStop(1, "rgba(8, 10, 14, 0.96)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 中央柔光主题色带
+      const glow = ctx.createRadialGradient(W * 0.5, H * 0.42, 24, W * 0.5, H * 0.42, 270);
+      glow.addColorStop(0, `${spec.accent}3a`);
+      glow.addColorStop(0.65, `${spec.accent}12`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 轻度复古做旧擦痕与颗粒
+      ctx.fillStyle = "rgba(255,255,255,0.03)";
+      for (let i = 0; i < 1100; i += 1) {
+        ctx.fillRect((i * 79) % W, (i * 151) % H, 2, 2);
+      }
+
+      // 外框做旧边缘高光（呼应 Arc VHS 盒缘磨损质感）
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+
+      for (let i = 0; i < 42; i += 1) {
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.fillRect((i * 47) % (W - 24) + 12, i % 2 === 0 ? 15 : H - 17, 6 + (i % 9), 2);
+      }
+
+      // 顶部 Home Video 标签栏
+      ctx.fillStyle = "rgba(255,255,255,0.58)";
+      ctx.font = "500 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("DEVIN'S NEST · HOME VIDEO", W / 2, 54);
+
+      ctx.strokeStyle = `${spec.accent}55`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(34, 72);
+      ctx.lineTo(W - 34, 72);
+      ctx.stroke();
+
+      // 视窗取景框 + 同心盘符号
+      ctx.strokeStyle = `${spec.accent}66`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, 102, W - 92, 320);
+
+      const cx = W / 2;
+      const cy = 262;
+      ctx.strokeStyle = `${spec.accent}88`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = "700 20px ui-monospace, monospace";
+      ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 7);
+
+      // 大号凝聚衬线标题（参考 Arc 大字排版）
+      ctx.fillStyle = spec.accent;
+      ctx.font = '400 72px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText(spec.title.toUpperCase(), W / 2, 535);
+
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.font = "500 24px Inter, -apple-system, sans-serif";
+      ctx.fillText(spec.zhTitle, W / 2, 592);
+
+      // 底部 VHS 角标 + 编号 + 地球徽章
+      ctx.textAlign = "left";
+      ctx.strokeStyle = spec.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, H - 78, 66, 36);
+      ctx.fillStyle = spec.accent;
+      ctx.font = "800 20px Inter, sans-serif";
+      ctx.fillText("VHS", 48, H - 53);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255,255,255,0.52)";
+      ctx.font = "600 18px ui-monospace, monospace";
+      ctx.fillText("TAPE 2026", W / 2, H - 53);
+
+      // 右下角极简线框地球徽标
+      const gx = W - 66;
+      const gy = H - 60;
+      ctx.strokeStyle = spec.accent;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 24, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 10, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx - 24, gy);
+      ctx.lineTo(gx + 24, gy);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createCassetteShellTexture(spec) {
+      const W = 512;
+      const H = 320;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      // 黑色磨砂塑料磁带外壳
+      ctx.fillStyle = "#12151a";
+      ctx.fillRect(0, 0, W, H);
+
+      // 顶部抓握凹槽纹路（Arc 中突出纸盒的一截特征）
+      ctx.fillStyle = "#1c2128";
+      ctx.fillRect(28, 14, W - 56, 38);
+      for (let x = 48; x < W - 48; x += 14) {
+        ctx.fillStyle = "#0b0d10";
+        ctx.fillRect(x, 20, 6, 26);
+      }
+
+      // 磁带贴纸标签区
+      ctx.fillStyle = "#ebe6dc";
+      ctx.beginPath();
+      ctx.roundRect(42, 74, W - 84, 184, 12);
+      ctx.fill();
+
+      ctx.fillStyle = spec.accent;
+      ctx.fillRect(42, 74, W - 84, 34);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 18px ui-monospace, monospace";
+      ctx.fillText(`VHS C-90 · ${spec.code} ${spec.title}`, 60, 97);
+
+      // 双卷轴视窗
+      ctx.fillStyle = "#161b22";
+      ctx.beginPath();
+      ctx.roundRect(110, 126, W - 220, 92, 46);
+      ctx.fill();
+
+      // 左右磁带盘齿
+      for (const rx of [165, W - 165]) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(rx, 172, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.arc(rx, 172, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 15px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(spec.zhTitle, W / 2, 244);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createPageEdgeTexture(verticalLines) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#e6e2da";
+        ctx.fillRect(0, 0, 256, 256);
+        for (let p = 0; p < 256; p += 2) {
+          const alpha = 0.05 + ((p * 13) % 11) / 100;
+          ctx.fillStyle = `rgba(60, 56, 52, ${alpha.toFixed(2)})`;
+          if (verticalLines) ctx.fillRect(p, 0, 1, 256);
+          else ctx.fillRect(0, p, 256, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const lines = [];
+      const noBreakStart = /^[。，、；：！？》」）】]/;
+      let current = "";
+      for (const ch of text) {
+        const test = current + ch;
+        if (ctx.measureText(test).width > maxWidth && current && !noBreakStart.test(ch)) {
+          lines.push(current);
+          current = ch === " " ? "" : ch;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function drawPaperBase(ctx, W, H, spec, side, pageLabel) {
+      const bg = ctx.createLinearGradient(side === "left" ? 0 : W, 0, side === "left" ? W : 0, H);
+      bg.addColorStop(0, "#f5f1e8");
+      bg.addColorStop(0.86, "#efeae0");
+      bg.addColorStop(1, "#ddd5c7");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(30, 26, 20, 0.025)";
+      for (let i = 0; i < 650; i += 1) {
+        ctx.fillRect((i * 89) % W, (i * 149) % H, 2, 2);
+      }
+
+      const gutterX = side === "left" ? W - 46 : 0;
+      const gutterGrad = ctx.createLinearGradient(gutterX, 0, gutterX + 46, 0);
+      if (side === "left") {
+        gutterGrad.addColorStop(0, "rgba(0,0,0,0)");
+        gutterGrad.addColorStop(1, "rgba(18,22,28,0.14)");
+      } else {
+        gutterGrad.addColorStop(0, "rgba(18,22,28,0.14)");
+        gutterGrad.addColorStop(1, "rgba(0,0,0,0)");
+      }
+      ctx.fillStyle = gutterGrad;
+      ctx.fillRect(gutterX, 0, 46, H);
+
+      ctx.strokeStyle = "rgba(24, 30, 38, 0.12)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(32, 34, W - 64, H - 68);
+
+      ctx.fillStyle = "rgba(24, 30, 38, 0.45)";
+      ctx.font = "600 16px ui-monospace, monospace";
+      ctx.fillText(`J-CARD BOOKLET · VHS ${spec.code}`, 56, 72);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 16px Inter, sans-serif";
+      ctx.fillText(pageLabel, W - 116, H - 56);
+    }
+
+    function getBookSpreads(bookIdx) {
+      if (spreadTextureCache.has(bookIdx)) return spreadTextureCache.get(bookIdx);
+
+      const spec = specs[bookIdx];
+      const persona = personaById.get(spec.personaId) || personasList[0];
+      const avatarEntry = getPersonaAvatarImage(persona);
+      const W = 680;
+      const H = 1020;
+
+      function makePageTex(drawFn) {
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext("2d");
+        if (ctx) drawFn(ctx);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return { tex, canvas: c, ctx, drawFn };
+      }
+
+      const s0Left = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "left", "P.01");
+
+        ctx.fillStyle = `${spec.accent}33`;
+        ctx.beginPath();
+        ctx.roundRect(56, 118, 250, 40, 20);
+        ctx.fill();
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "600 18px ui-monospace, monospace";
+        ctx.fillText(`TAPE ${spec.code} · ${spec.tag}`, 76, 144);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = '400 72px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText(spec.title, 56, 250);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 30px Inter, -apple-system, sans-serif";
+        ctx.fillText(spec.zhTitle, 56, 306);
+
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.16)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(56, 344);
+        ctx.lineTo(W - 72, 344);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "500 22px Inter, -apple-system, sans-serif";
+        const lines = wrapTextLines(ctx, persona?.desc || "", W - 128);
+        lines.slice(0, 6).forEach((line, idx) => {
+          ctx.fillText(line, 56, 402 + idx * 38);
+        });
+
+        ctx.strokeStyle = `${spec.accent}88`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(W * 0.5, H - 230, 86, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(15,23,42,0.14)";
+        ctx.beginPath();
+        ctx.arc(W * 0.5, H - 230, 52, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 18px Inter, sans-serif";
+        ctx.fillText("在好奇中探索，在生活里记录……", 56, H - 56);
+      });
+
+      const s0Right = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "right", "P.02");
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 16px ui-monospace, monospace";
+        ctx.fillText("SIDE A · TRACKLIST HIGHLIGHTS", 64, 130);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 34px Inter, -apple-system, sans-serif";
+        const headLines = wrapTextLines(ctx, persona?.headline || spec.zhTitle, W - 128);
+        headLines.slice(0, 2).forEach((line, idx) => {
+          ctx.fillText(line, 64, 186 + idx * 46);
+        });
+
+        const highlights = persona?.highlights || [spec.zhTitle, spec.tag];
+        highlights.forEach((item, idx) => {
+          const cardY = 310 + idx * 145;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.beginPath();
+          ctx.roundRect(64, cardY, W - 128, 112, 18);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 22px ui-monospace, monospace";
+          ctx.fillText(`TRACK 0${idx + 1}`, 90, cardY + 46);
+
+          ctx.fillStyle = "#334155";
+          ctx.font = "500 24px Inter, -apple-system, sans-serif";
+          ctx.fillText(item, 90, cardY + 82);
+        });
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 18px Inter, -apple-system, sans-serif";
+        ctx.fillText("点击右页或「下一页」翻阅磁带主角插画 ›", 64, H - 108);
+      });
+
+      const s1Left = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "left", "P.03");
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 16px ui-monospace, monospace";
+        ctx.fillText(`PERSONA · ${persona?.en?.toUpperCase() || spec.title.toUpperCase()}`, 56, 130);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = '400 54px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText(`${persona?.zh || ""} · ${persona?.en || ""}`, 56, 200);
+
+        const glow = ctx.createRadialGradient(W * 0.48, H * 0.56, 20, W * 0.48, H * 0.56, 240);
+        glow.addColorStop(0, `${spec.accent}44`);
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(56, 230, W - 112, 620);
+
+        if (avatarEntry?.loaded) {
+          const img = avatarEntry.img;
+          const targetH = 540;
+          const targetW = (img.width / Math.max(1, img.height)) * targetH;
+          ctx.drawImage(img, (W - targetW) * 0.48, 260, targetW, targetH);
+        }
+      });
+
+      if (avatarEntry && !avatarEntry.loaded) {
+        avatarEntry.listeners.push(() => {
+          s1Left.drawFn(s1Left.ctx);
+          s1Left.tex.needsUpdate = true;
+        });
+      }
+
+      const s1Right = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "right", "P.04");
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 16px ui-monospace, monospace";
+        ctx.fillText("SIDE B · LINER NOTES", 64, 130);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 36px Inter, -apple-system, sans-serif";
+        ctx.fillText(`${persona?.index || spec.code} · ${persona?.badge || spec.tag}`, 64, 194);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "500 24px Inter, -apple-system, sans-serif";
+        const lines = wrapTextLines(ctx, persona?.desc || "", W - 128);
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, 64, 278 + idx * 42);
+        });
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.06)";
+        ctx.beginPath();
+        ctx.roundRect(64, 580, W - 128, 210, 20);
+        ctx.fill();
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 20px Inter, -apple-system, sans-serif";
+        ctx.fillText("收录方向", 90, 626);
+        (persona?.highlights || []).forEach((hItem, idx) => {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "500 22px Inter, -apple-system, sans-serif";
+          ctx.fillText(`•  ${hItem}`, 90, 672 + idx * 38);
+        });
+      });
+
+      const s2Left = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "left", "P.05");
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 16px ui-monospace, monospace";
+        ctx.fillText("RELATED TAPES", 56, 130);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 32px Inter, -apple-system, sans-serif";
+        ctx.fillText("同系列关联磁带", 56, 186);
+
+        const related = specs.filter((item) => item.personaId === spec.personaId).slice(0, 5);
+        related.forEach((item, idx) => {
+          const y = 252 + idx * 112;
+          ctx.fillStyle = item.code === spec.code ? "rgba(15, 23, 42, 0.09)" : "rgba(255, 255, 255, 0.5)";
+          ctx.beginPath();
+          ctx.roundRect(56, y, W - 128, 86, 16);
+          ctx.fill();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 22px Inter, sans-serif";
+          ctx.fillText(`${item.code}  ${item.title}`, 82, y + 36);
+          ctx.fillStyle = "#475569";
+          ctx.font = "500 18px Inter, -apple-system, sans-serif";
+          ctx.fillText(`${item.zhTitle} · ${item.tag}`, 82, y + 66);
+        });
+      });
+
+      const s2Right = makePageTex((ctx) => {
+        drawPaperBase(ctx, W, H, spec, "right", "P.06");
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 16px ui-monospace, monospace";
+        ctx.fillText("PLAYBACK PORTAL", 64, 130);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = '400 56px "Libre Caslon Display", Georgia, serif';
+        ctx.fillText("Press Play.", 64, 240);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "500 24px Inter, -apple-system, sans-serif";
+        const ctaMsg = `点击下方「${persona?.ctaText || "进入探索 →"}」立即进入「${spec.zhTitle}」完整页面；或点击「合上插回」继续切换其他磁带。`;
+        const lines = wrapTextLines(ctx, ctaMsg, W - 128);
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, 64, 324 + idx * 42);
+        });
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(64, 520, W - 128, 76, 38);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 24px Inter, -apple-system, sans-serif";
+        ctx.fillText(persona?.ctaText || `前往 ${spec.zhTitle} →`, 96, 566);
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 18px ui-monospace, monospace";
+        ctx.fillText(`VHS TAPE ${spec.code} / ${specs.length} · DEVINNEST.TOP`, 64, H - 108);
+      });
+
+      const spreads = [
+        { left: s0Left.tex, right: s0Right.tex },
+        { left: s1Left.tex, right: s1Right.tex },
+        { left: s2Left.tex, right: s2Right.tex },
+      ];
+      spreadTextureCache.set(bookIdx, spreads);
+      return spreads;
+    }
+
+    function makeBackTexture(tex) {
+      if (!tex) return null;
+      const clone = tex.clone();
+      clone.repeat.x = -1;
+      clone.offset.x = 1;
+      clone.needsUpdate = true;
+      return clone;
+    }
+
+    // 3. 构建 16 盘 3D 弧形扇盘 VHS 磁带
+    const TAPE_W = 1.24;
+    const TAPE_H = 1.96;
+    const TAPE_D = 0.22;
+
+    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.90, TAPE_H * 0.58, TAPE_D * 0.68);
+    const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D);
+
+    const tapes = [];
+    const sleeveMeshes = [];
+
+    for (let i = 0; i < N; i += 1) {
+      const spec = specs[i];
+      const sleeveTex = createVhsSleeveTexture(spec);
+      const shellTex = createCassetteShellTexture(spec);
+
+      const spineMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(spec.spine),
+        roughness: 0.42,
+        clearcoat: 0.65,
+        transparent: true,
+        opacity: 0.94,
+      });
+
+      const sleeveFrontMat = new THREE.MeshPhysicalMaterial({
+        map: sleeveTex,
+        roughness: 0.28,
+        metalness: 0.08,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.2,
+        transparent: true,
+        opacity: 0.95,
+        envMapIntensity: 0.95,
+      });
+
+      const sleeveMesh = new THREE.Mesh(sleeveGeo, [
+        spineMat,
+        spineMat,
+        spineMat,
+        spineMat,
+        sleeveFrontMat,
+        spineMat,
+      ]);
+      sleeveMesh.userData.tapeIndex = i;
+      sleeveMeshes.push(sleeveMesh);
+
+      const cassetteMat = new THREE.MeshPhysicalMaterial({
+        map: shellTex,
+        roughness: 0.5,
+        metalness: 0.15,
+        clearcoat: 0.35,
+        transparent: true,
+        opacity: 0.98,
+      });
+      const cassetteSideMat = new THREE.MeshStandardMaterial({
+        color: 0x111519,
+        roughness: 0.65,
+        transparent: true,
+        opacity: 0.98,
+      });
+      const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteMat,
+        cassetteSideMat,
+      ]);
+      // 初始缩在磁带盒里，选中居中时向上抽出一截！
+      cassetteMesh.position.set(0, 0.26, -0.02);
+
+      const group = new THREE.Group();
+      group.add(cassetteMesh);
+      group.add(sleeveMesh);
+      scene.add(group);
+
+      tapes.push({
+        i,
+        spec,
+        group,
+        sleeveMesh,
+        sleeveTex,
+        sleeveFrontMat,
+        spineMat,
+        cassetteMesh,
+        cassetteMat,
+        cassetteSideMat,
+        pullUp: i === 0 ? 1 : 0,
+        hoverLift: 0,
+      });
+    }
+
+    // 4. 构建方案 A 的 J-Card 内页小册子 3D 翻页主体
+    const READ_W = 1.04;
+    const READ_H = 1.54;
+    const READ_D = 0.22;
+    const COVER_THICK = 0.032;
+    const STACK_THICK = 0.08;
+    const PAGE_W = READ_W - 0.04;
+    const PAGE_H = READ_H - 0.06;
+
+    const foreEdgeTex = createPageEdgeTexture(false);
+    const topBottomTex = createPageEdgeTexture(true);
+    const foreEdgeMat = new THREE.MeshStandardMaterial({ map: foreEdgeTex, roughness: 0.88 });
+    const topBottomMat = new THREE.MeshStandardMaterial({ map: topBottomTex, roughness: 0.88 });
+
+    const readerRoot = new THREE.Group();
+    readerRoot.visible = false;
+    scene.add(readerRoot);
+
+    const readerBookBody = new THREE.Group();
+    readerRoot.add(readerBookBody);
+
+    const readerSpineMat = new THREE.MeshPhysicalMaterial({ color: 0x161c24, roughness: 0.38, clearcoat: 0.65 });
+    const readerSpine = new THREE.Mesh(new THREE.BoxGeometry(0.05, READ_H, READ_D * 0.65), readerSpineMat);
+    readerSpine.position.set(0, 0, -0.01);
+    readerBookBody.add(readerSpine);
+
+    const backBoardGeo = new THREE.BoxGeometry(READ_W, READ_H, COVER_THICK);
+    backBoardGeo.translate(READ_W / 2, 0, -STACK_THICK - COVER_THICK / 2);
+    const readerBackMat = new THREE.MeshPhysicalMaterial({ color: 0x161c24, roughness: 0.42, clearcoat: 0.5 });
+    readerBookBody.add(new THREE.Mesh(backBoardGeo, readerBackMat));
+
+    const rightStackGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, STACK_THICK);
+    rightStackGeo.translate(PAGE_W / 2 + 0.015, 0, -STACK_THICK / 2);
+    const readerRightPageMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.82 });
+    readerBookBody.add(
+      new THREE.Mesh(rightStackGeo, [
+        foreEdgeMat,
+        readerSpineMat,
+        topBottomMat,
+        topBottomMat,
+        readerRightPageMat,
+        readerBackMat,
+      ]),
+    );
+
+    const leftStackGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, 0.032);
+    leftStackGeo.translate(-PAGE_W / 2 - 0.015, 0, -0.012);
+    const readerLeftPageMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.82 });
+    const leftStaticPageMesh = new THREE.Mesh(leftStackGeo, [
+      readerSpineMat,
+      foreEdgeMat,
+      topBottomMat,
+      topBottomMat,
+      readerLeftPageMat,
+      readerBackMat,
+    ]);
+    leftStaticPageMesh.visible = false;
+    readerBookBody.add(leftStaticPageMesh);
+
+    const rightHitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(PAGE_W, PAGE_H).translate(PAGE_W / 2 + 0.015, 0, 0.02),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    const leftHitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(PAGE_W, PAGE_H).translate(-PAGE_W / 2 - 0.015, 0, 0.02),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    readerBookBody.add(rightHitPlane);
+    readerBookBody.add(leftHitPlane);
+
+    const frontCoverPivot = new THREE.Group();
+    frontCoverPivot.position.set(0, 0, 0.002);
+    readerBookBody.add(frontCoverPivot);
+
+    const frontBoardGeo = new THREE.BoxGeometry(READ_W, READ_H, COVER_THICK);
+    frontBoardGeo.translate(READ_W / 2, 0, COVER_THICK / 2);
+    const readerCoverMat = new THREE.MeshPhysicalMaterial({
+      roughness: 0.26,
+      metalness: 0.08,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.16,
+      transparent: true,
+      opacity: 0.98,
+    });
+    const readerInnerCoverMat = new THREE.MeshPhysicalMaterial({ color: 0x161c24, roughness: 0.52 });
+    frontCoverPivot.add(
+      new THREE.Mesh(frontBoardGeo, [
+        foreEdgeMat,
+        readerSpineMat,
+        topBottomMat,
+        topBottomMat,
+        readerCoverMat,
+        readerInnerCoverMat,
+      ]),
+    );
+    readerRoot.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) obj.renderOrder = 20;
+    });
+
+    const CURVE_SEGS = 18;
+    const activeFlips = [];
+
+    function createFlipLeaf(frontTex, backTex, startP, endP, durationSec, onComplete) {
+      const geoFront = new THREE.PlaneGeometry(PAGE_W, PAGE_H, CURVE_SEGS, 1);
+      geoFront.translate(PAGE_W / 2 + 0.012, 0, 0);
+      const basePos = Float32Array.from(geoFront.attributes.position.array);
+      const geoBack = geoFront.clone();
+
+      const matFront = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.8, side: THREE.FrontSide });
+      const matBack = new THREE.MeshStandardMaterial({
+        map: makeBackTexture(backTex) || frontTex,
+        roughness: 0.8,
+        side: THREE.BackSide,
+      });
+
+      const meshFront = new THREE.Mesh(geoFront, matFront);
+      const meshBack = new THREE.Mesh(geoBack, matBack);
+      meshFront.renderOrder = 25;
+      meshBack.renderOrder = 25;
+      const group = new THREE.Group();
+      group.position.set(0, 0, 0.016);
+      group.add(meshFront);
+      group.add(meshBack);
+      readerBookBody.add(group);
+
+      const leaf = {
+        group,
+        geoFront,
+        geoBack,
+        basePos,
+        matFront,
+        matBack,
+        startP,
+        endP,
+        durationSec,
+        elapsed: 0,
+        onComplete,
+      };
+      deformLeaf(leaf, startP);
+      activeFlips.push(leaf);
+      return leaf;
+    }
+
+    function deformLeaf(leaf, p) {
+      const clamped = Math.max(0, Math.min(1, p));
+      const posF = leaf.geoFront.attributes.position;
+      const posB = leaf.geoBack.attributes.position;
+      const base = leaf.basePos;
+      for (let i = 0; i < posF.count; i += 1) {
+        const bx = base[i * 3];
+        const by = base[i * 3 + 1];
+        const t = Math.max(0, Math.min(1, bx / PAGE_W));
+        const rawAngle = clamped * Math.PI * 0.99 - Math.sin(clamped * Math.PI) * 0.36 * t;
+        const angle = Math.max(0, Math.min(Math.PI * 0.995, rawAngle));
+        const arch = Math.sin(t * Math.PI) * Math.sin(clamped * Math.PI) * 0.065;
+        const nx = bx * Math.cos(angle);
+        const nz = bx * Math.sin(angle) + arch;
+        posF.setXYZ(i, nx, by, nz);
+        posB.setXYZ(i, nx, by, nz - 0.0015);
+      }
+      posF.needsUpdate = true;
+      posB.needsUpdate = true;
+      leaf.geoFront.computeVertexNormals();
+      leaf.geoBack.computeVertexNormals();
+    }
+
+    function clearAllFlips() {
+      while (activeFlips.length > 0) {
+        const leaf = activeFlips.pop();
+        readerBookBody.remove(leaf.group);
+        leaf.geoFront.dispose();
+        leaf.geoBack.dispose();
+        leaf.matFront.dispose();
+        if (leaf.matBack.map && leaf.matBack.map !== leaf.matFront.map) leaf.matBack.map.dispose();
+        leaf.matBack.dispose();
+      }
+    }
+
+    // 5. 磁带扇盘状态与交互逻辑
+    let activeTapeIndex = 0;
+    let carouselPos = 0; // 连续浮点索引（顺滑插值旋转）
+    let readerState = "idle"; // idle | opening | open | closing
+    let activeOpenIndex = -1;
+    let currentSpread = 0;
+    let stateClock = 0;
+    let introFlip1Fired = false;
+    let introFlip2Fired = false;
+    let isFlipping = false;
+    let shelfDim = 0;
+    let hoveredTapeIndex = -1;
+
+    const pullStartPos = new THREE.Vector3();
+    const pullStartQuat = new THREE.Quaternion();
+    let pullStartScale = 1;
+    const targetReadPos = new THREE.Vector3();
+    let targetReadScale = 1;
+    const targetReadQuat = new THREE.Quaternion();
+    const tempForward = new THREE.Vector3();
+    const tempUp = new THREE.Vector3();
+    const destReturnPos = new THREE.Vector3();
+    const destReturnQuat = new THREE.Quaternion();
+    const tiltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, 0, 0));
+
+    function updateCaptionUI() {
+      const spec = specs[activeTapeIndex];
+      if (!spec) return;
+      if (captionCodeEl) captionCodeEl.textContent = `${spec.code} · ${spec.tag}`;
+      if (captionZhEl) captionZhEl.textContent = spec.zhTitle;
+      if (captionTitleEl) {
+        captionTitleEl.textContent = spec.title.toUpperCase();
+        captionTitleEl.style.color = spec.accent;
+      }
+      if (playBtn) playBtn.style.borderColor = `${spec.accent}66`;
+    }
+    updateCaptionUI();
+
+    function selectTape(nextIndex) {
+      if (readerState !== "idle") return;
+      const wrapped = ((nextIndex % N) + N) % N;
+      activeTapeIndex = wrapped;
+      updateCaptionUI();
+    }
+
+    function stepCarousel(delta) {
+      selectTape(activeTapeIndex + delta);
+    }
+
+    function computeReadingPose() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5);
+
+      camera.getWorldDirection(tempForward);
+      tempUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+
+      const dist = w < h ? 5.6 : 5.8;
+      const visH = 2 * dist * Math.tan(halfFovRad);
+      const visW = visH * aspect;
+      const openFullWidth = READ_W * 2.08;
+      const scaleByW = (visW * (w < h ? 0.94 : 0.62)) / openFullWidth;
+      const scaleByH = (visH * 0.72) / (READ_H * 1.08);
+      targetReadScale = Math.max(0.42, Math.min(1.15, Math.min(scaleByW, scaleByH)));
+
+      targetReadPos
+        .copy(camera.position)
+        .addScaledVector(tempForward, dist)
+        .addScaledVector(tempUp, w < h ? -0.06 : 0.02);
+      targetReadQuat.copy(camera.quaternion).multiply(tiltQuat);
+    }
+
+    function syncReaderBarUI() {
+      if (!readerBarEl || activeOpenIndex < 0) return;
+      const spec = specs[activeOpenIndex];
+      const persona = personaById.get(spec.personaId);
+      if (pageIndicatorEl) pageIndicatorEl.textContent = `0${currentSpread + 1} / 03`;
+      if (prevPageBtn) prevPageBtn.disabled = currentSpread <= 0 || isFlipping;
+      if (nextPageBtn) nextPageBtn.disabled = currentSpread >= 2 || isFlipping;
+      if (readerCtaEl) {
+        readerCtaEl.href = spec.href;
+        const isExt = spec.href.startsWith("http");
+        if (isExt) {
+          readerCtaEl.setAttribute("target", "_blank");
+          readerCtaEl.setAttribute("rel", "noreferrer");
+        } else {
+          readerCtaEl.removeAttribute("target");
+          readerCtaEl.removeAttribute("rel");
+        }
+        readerCtaEl.textContent = persona?.ctaText || `探索 ${spec.zhTitle} →`;
+      }
+    }
+
+    function applyStaticSpread(spreadIdx) {
+      if (activeOpenIndex < 0) return;
+      const spreads = getBookSpreads(activeOpenIndex);
+      const sp = spreads[spreadIdx];
+      readerLeftPageMat.map = sp.left;
+      readerLeftPageMat.needsUpdate = true;
+      readerRightPageMat.map = sp.right;
+      readerRightPageMat.needsUpdate = true;
+    }
+
+    function openActiveTape(index) {
+      if (readerState !== "idle" || index < 0 || index >= N) return;
+      const tape = tapes[index];
+      const spec = tape.spec;
+      const spreads = getBookSpreads(index);
+
+      activeOpenIndex = index;
+      currentSpread = 0;
+      readerState = "opening";
+      stateClock = 0;
+      introFlip1Fired = false;
+      introFlip2Fired = false;
+      isFlipping = false;
+      rootEl.setAttribute("data-reader-state", "opening");
+      cursorBadgeEl?.classList.add("hidden");
+      captionBarEl?.classList.add("is-hidden");
+
+      tape.sleeveMesh.updateWorldMatrix(true, false);
+      tape.sleeveMesh.getWorldPosition(pullStartPos);
+      tape.sleeveMesh.getWorldQuaternion(pullStartQuat);
+      pullStartScale = TAPE_W / READ_W;
+
+      readerCoverMat.map = tape.sleeveTex;
+      readerCoverMat.needsUpdate = true;
+      readerSpineMat.color.set(spec.spine);
+      readerBackMat.color.set(spec.spine);
+      readerLeftPageMat.map = spreads[0].left;
+      readerLeftPageMat.needsUpdate = true;
+      readerRightPageMat.map = spreads[0].right;
+      readerRightPageMat.needsUpdate = true;
+
+      frontCoverPivot.rotation.y = 0;
+      leftStaticPageMesh.visible = false;
+      readerBookBody.position.set(-READ_W / 2, 0, 0);
+      readerRoot.position.copy(pullStartPos);
+      readerRoot.quaternion.copy(pullStartQuat);
+      readerRoot.scale.setScalar(pullStartScale);
+      readerRoot.visible = true;
+      tape.group.visible = false;
+
+      if (reducedMotion) {
+        computeReadingPose();
+        readerRoot.position.copy(targetReadPos);
+        readerRoot.quaternion.copy(targetReadQuat);
+        readerRoot.scale.setScalar(targetReadScale);
+        frontCoverPivot.rotation.y = -Math.PI * 1.015;
+        readerBookBody.position.set(0, 0, 0);
+        leftStaticPageMesh.visible = true;
+        readerState = "open";
+        rootEl.setAttribute("data-reader-state", "open");
+        readerBarEl?.classList.remove("hidden");
+        syncReaderBarUI();
+      }
+    }
+
+    function flipToSpread(nextSpread) {
+      if (
+        readerState !== "open" ||
+        isFlipping ||
+        nextSpread < 0 ||
+        nextSpread > 2 ||
+        nextSpread === currentSpread ||
+        activeOpenIndex < 0
+      ) {
+        return;
+      }
+
+      const spreads = getBookSpreads(activeOpenIndex);
+      const goingForward = nextSpread > currentSpread;
+
+      if (reducedMotion) {
+        currentSpread = nextSpread;
+        applyStaticSpread(currentSpread);
+        syncReaderBarUI();
+        return;
+      }
+
+      isFlipping = true;
+      syncReaderBarUI();
+
+      if (goingForward) {
+        const curSp = spreads[currentSpread];
+        const nextSp = spreads[nextSpread];
+        readerRightPageMat.map = nextSp.right;
+        readerRightPageMat.needsUpdate = true;
+        createFlipLeaf(curSp.right, nextSp.left, 0, 1, 0.54, () => {
+          currentSpread = nextSpread;
+          applyStaticSpread(currentSpread);
+          isFlipping = false;
+          syncReaderBarUI();
+        });
+      } else {
+        const curSp = spreads[currentSpread];
+        const prevSp = spreads[nextSpread];
+        readerLeftPageMat.map = prevSp.left;
+        readerLeftPageMat.needsUpdate = true;
+        createFlipLeaf(prevSp.right, curSp.left, 1, 0, 0.54, () => {
+          currentSpread = nextSpread;
+          applyStaticSpread(currentSpread);
+          isFlipping = false;
+          syncReaderBarUI();
+        });
+      }
+    }
+
+    function closeActiveBook() {
+      if ((readerState !== "open" && readerState !== "opening") || activeOpenIndex < 0) return;
+      clearAllFlips();
+      isFlipping = false;
+      readerBarEl?.classList.add("hidden");
+
+      if (reducedMotion) {
+        tapes[activeOpenIndex].group.visible = true;
+        readerRoot.visible = false;
+        readerState = "idle";
+        activeOpenIndex = -1;
+        shelfDim = 0;
+        rootEl.setAttribute("data-reader-state", "idle");
+        captionBarEl?.classList.remove("is-hidden");
+        return;
+      }
+
+      readerState = "closing";
+      stateClock = 0;
+      rootEl.setAttribute("data-reader-state", "closing");
+      pullStartPos.copy(readerRoot.position);
+      pullStartQuat.copy(readerRoot.quaternion);
+      pullStartScale = readerRoot.scale.x;
+    }
+
+    // 6. 鼠标悬停 [PLAY TAPE] + 侧边点击旋转切盘 + 居中点击取出翻页
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    function updateRaycastHover(clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+
+      if (readerState === "open") {
+        const pageHits = raycaster.intersectObjects([rightHitPlane, leftHitPlane], false);
+        rootEl.style.cursor = pageHits.length > 0 ? "pointer" : "";
+        cursorBadgeEl?.classList.add("hidden");
+        return;
+      }
+
+      if (readerState !== "idle") {
+        rootEl.style.cursor = "";
+        cursorBadgeEl?.classList.add("hidden");
+        return;
+      }
+
+      const hits = raycaster.intersectObjects(sleeveMeshes, false);
+      const hitMesh = hits.length > 0 ? hits[0].object : null;
+      hoveredTapeIndex = hitMesh && typeof hitMesh.userData.tapeIndex === "number" ? hitMesh.userData.tapeIndex : -1;
+
+      if (hoveredTapeIndex >= 0) {
+        rootEl.style.cursor = "pointer";
+        if (cursorBadgeEl) {
+          cursorBadgeEl.textContent = hoveredTapeIndex === activeTapeIndex ? "[PLAY TAPE]" : "[SELECT]";
+          cursorBadgeEl.style.left = `${clientX - rect.left + 14}px`;
+          cursorBadgeEl.style.top = `${clientY - rect.top - 14}px`;
+          cursorBadgeEl.classList.remove("hidden");
+        }
+      } else {
+        rootEl.style.cursor = "";
+        cursorBadgeEl?.classList.add("hidden");
+      }
+    }
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        updateRaycastHover(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+
+    rootEl.addEventListener("mouseleave", () => {
+      hoveredTapeIndex = -1;
+      cursorBadgeEl?.classList.add("hidden");
+    });
+
+    rootEl.addEventListener("click", (e) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (!target) return;
+      if (target.closest("a, button")) return;
+
+      const rect = canvasEl.getBoundingClientRect();
+      ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+
+      if (readerState === "idle") {
+        const hits = raycaster.intersectObjects(sleeveMeshes, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object?.userData?.tapeIndex;
+          if (typeof idx === "number") {
+            if (idx === activeTapeIndex) {
+              openActiveTape(idx);
+            } else {
+              selectTape(idx);
+            }
+          }
+        }
+        return;
+      }
+
+      if (readerState === "open") {
+        const pageHits = raycaster.intersectObjects([rightHitPlane, leftHitPlane], false);
+        if (pageHits.length > 0) {
+          const hitObj = pageHits[0].object;
+          if (hitObj === rightHitPlane && currentSpread < 2) {
+            flipToSpread(currentSpread + 1);
+          } else if (hitObj === leftHitPlane && currentSpread > 0) {
+            flipToSpread(currentSpread - 1);
+          }
+        } else {
+          closeActiveBook();
+        }
+      }
+    });
+
+    // 支持触控左右滑切换磁带，同时保留页面纵向滚动到 Bento 区域
+    let touchStartX = 0;
+    let touchStartY = 0;
+    rootEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      },
+      { passive: true },
+    );
+    rootEl.addEventListener(
+      "touchend",
+      (e) => {
+        if (readerState !== "idle" || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepCarousel(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true },
+    );
+
+    // 支持横向滚轮 / Shift+滚轮切换磁带，纵向滚轮不拦截页面下滑
+    let wheelCooldownAt = 0;
+    rootEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (readerState !== "idle") return;
+        const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+        if (!horiz) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now - wheelCooldownAt < 180) return;
+        const delta = Math.abs(e.deltaX) > 4 ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) > 8) {
+          wheelCooldownAt = now;
+          stepCarousel(delta > 0 ? 1 : -1);
+        }
+      },
+      { passive: false },
+    );
+
+    prevTapeBtn?.addEventListener("click", () => stepCarousel(-1));
+    nextTapeBtn?.addEventListener("click", () => stepCarousel(1));
+    playBtn?.addEventListener("click", () => openActiveTape(activeTapeIndex));
+
+    prevPageBtn?.addEventListener("click", () => flipToSpread(currentSpread - 1));
+    nextPageBtn?.addEventListener("click", () => flipToSpread(currentSpread + 1));
+    closeBookBtn?.addEventListener("click", closeActiveBook);
+
+    document.addEventListener("keydown", (e) => {
+      if (readerState === "idle") {
+        if (e.key === "ArrowLeft") stepCarousel(-1);
+        else if (e.key === "ArrowRight") stepCarousel(1);
+      } else if (readerState === "open") {
+        if (e.key === "Escape") closeActiveBook();
+        else if (e.key === "ArrowRight") flipToSpread(currentSpread + 1);
+        else if (e.key === "ArrowLeft") flipToSpread(currentSpread - 1);
+      } else if (readerState === "opening" && e.key === "Escape") {
+        closeActiveBook();
+      }
+    });
+
+    function easeOutCubic(x) {
+      const t = Math.max(0, Math.min(1, x));
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function easeInOutCubic(x) {
+      const t = Math.max(0, Math.min(1, x));
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function shortestCircularDelta(index, centerFloat, total) {
+      let d = (index - centerFloat) % total;
+      if (d > total / 2) d -= total;
+      if (d < -total / 2) d += total;
+      return d;
+    }
+
+    // 7. 主渲染循环：Arc 弧形磁带扇盘 + 顶部半抽出卡带 + 方案 A 折页翻页
+    let lastFrameMs = performance.now();
+    const startMs = lastFrameMs;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden || window.scrollY > (rootEl.clientHeight || window.innerHeight) + 80) {
+        lastFrameMs = now;
+        return;
+      }
+
+      const rawDt = Math.max(0, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      const dt = Math.min(rawDt, 0.05);
+      const elapsed = (now - startMs) / 1000;
+
+      // 最短路径平滑转动弧形转盘
+      const targetDelta = shortestCircularDelta(activeTapeIndex, carouselPos, N);
+      carouselPos += targetDelta * Math.min(1, dt * 8.5);
+
+      const targetDim = readerState === "open" || readerState === "opening" ? 1 : 0;
+      shelfDim += (targetDim - shelfDim) * Math.min(1, dt * 6);
+
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      const isMobile = w < h;
+      const radius = isMobile ? 5.2 : 6.4;
+      const stepAngle = isMobile ? 0.30 : 0.285;
+
+      for (let idx = 0; idx < N; idx += 1) {
+        const tape = tapes[idx];
+        const delta = shortestCircularDelta(idx, carouselPos, N);
+        const absDelta = Math.abs(delta);
+        const visibleRange = isMobile ? 2.6 : 3.2;
+
+        if (absDelta > visibleRange && idx !== activeOpenIndex) {
+          tape.group.visible = false;
+          continue;
+        }
+        if (idx !== activeOpenIndex) tape.group.visible = true;
+
+        // 圆弧扇形坐标：居中磁带正对前移，两侧向外微偏成拱形
+        const theta = delta * stepAngle;
+        const arcX = Math.sin(theta) * radius;
+        const arcZ = (Math.cos(theta) - 1) * radius * 0.65 - absDelta * 0.14;
+        const arcY = -0.14 - absDelta * absDelta * 0.055;
+
+        const isCenterFocus = absDelta < 0.32;
+        const isHovered = readerState === "idle" && idx === hoveredTapeIndex;
+        const targetLift = isHovered ? 0.10 : 0;
+        tape.hoverLift += (targetLift - tape.hoverLift) * Math.min(1, dt * 10);
+
+        // 居中的那一盘自动将黑色磁带壳从纸盒顶部向上抽出一截（Arc 核心视觉标记）
+        const targetPull = isCenterFocus && readerState === "idle" ? 1 : 0;
+        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 7);
+        tape.cassetteMesh.position.y = 0.24 + tape.pullUp * 0.36;
+
+        tape.group.position.set(arcX, arcY + tape.hoverLift, arcZ);
+        tape.group.rotation.y = -theta * 0.42;
+        tape.group.rotation.z = -theta * 0.22;
+
+        // 左右越向外越暗融入雾林
+        const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.35) / (visibleRange - 1.25));
+        const baseFocusOpacity = (isCenterFocus ? 0.98 : 0.72) * edgeFade * (1 - shelfDim * 0.88);
+        tape.sleeveFrontMat.opacity = baseFocusOpacity;
+        tape.spineMat.opacity = baseFocusOpacity * 0.92;
+        tape.cassetteMat.opacity = Math.min(1, baseFocusOpacity * 1.05);
+        tape.cassetteSideMat.opacity = Math.min(1, baseFocusOpacity * 1.05);
+      }
+
+      // 方案 A：打开 J-Card 小册子翻页动画
+      if (readerState === "opening" && activeOpenIndex >= 0) {
+        stateClock += dt;
+        computeReadingPose();
+
+        const pullP = easeOutCubic(stateClock / 0.56);
+        readerRoot.position.lerpVectors(pullStartPos, targetReadPos, pullP);
+        readerRoot.quaternion.slerpQuaternions(pullStartQuat, targetReadQuat, pullP);
+        readerRoot.scale.setScalar(pullStartScale + (targetReadScale - pullStartScale) * pullP);
+
+        const openP = easeInOutCubic((stateClock - 0.42) / 0.56);
+        frontCoverPivot.rotation.y = -Math.PI * 1.015 * openP;
+        readerBookBody.position.x = -READ_W / 2 + (READ_W / 2) * openP;
+        leftStaticPageMesh.visible = openP > 0.58;
+
+        const spreads = getBookSpreads(activeOpenIndex);
+        if (stateClock >= 0.76 && !introFlip1Fired) {
+          introFlip1Fired = true;
+          createFlipLeaf(spreads[1].right, spreads[0].left, 0, 1, 0.46, null);
+        }
+        if (stateClock >= 0.94 && !introFlip2Fired) {
+          introFlip2Fired = true;
+          createFlipLeaf(spreads[2].right, spreads[0].left, 0, 1, 0.48, () => {
+            if (readerState === "opening") {
+              readerState = "open";
+              rootEl.setAttribute("data-reader-state", "open");
+              readerBarEl?.classList.remove("hidden");
+              syncReaderBarUI();
+            }
+          });
+        }
+      } else if (readerState === "open") {
+        computeReadingPose();
+        readerRoot.position.lerp(targetReadPos, Math.min(1, dt * 8));
+        readerRoot.quaternion.slerp(targetReadQuat, Math.min(1, dt * 8));
+        readerRoot.scale.setScalar(targetReadScale);
+        readerRoot.position.y += Math.sin(elapsed * 1.4) * 0.006;
+      } else if (readerState === "closing" && activeOpenIndex >= 0) {
+        stateClock += dt;
+        const targetTape = tapes[activeOpenIndex];
+        targetTape.sleeveMesh.updateWorldMatrix(true, false);
+        targetTape.sleeveMesh.getWorldPosition(destReturnPos);
+        targetTape.sleeveMesh.getWorldQuaternion(destReturnQuat);
+        const destScale = TAPE_W / READ_W;
+
+        const closeP = easeInOutCubic(1 - stateClock / 0.36);
+        frontCoverPivot.rotation.y = -Math.PI * 1.015 * closeP;
+        readerBookBody.position.x = -READ_W / 2 + (READ_W / 2) * closeP;
+        leftStaticPageMesh.visible = closeP > 0.58;
+
+        const backP = easeInOutCubic((stateClock - 0.24) / 0.56);
+        readerRoot.position.lerpVectors(pullStartPos, destReturnPos, backP);
+        readerRoot.quaternion.slerpQuaternions(pullStartQuat, destReturnQuat, backP);
+        readerRoot.scale.setScalar(pullStartScale + (destScale - pullStartScale) * backP);
+
+        if (stateClock >= 0.82) {
+          targetTape.group.visible = true;
+          readerRoot.visible = false;
+          readerState = "idle";
+          activeOpenIndex = -1;
+          rootEl.setAttribute("data-reader-state", "idle");
+          captionBarEl?.classList.remove("is-hidden");
+        }
+      }
+
+      for (let i = activeFlips.length - 1; i >= 0; i -= 1) {
+        const leaf = activeFlips[i];
+        leaf.elapsed += dt;
+        const t = easeInOutCubic(leaf.elapsed / leaf.durationSec);
+        const p = leaf.startP + (leaf.endP - leaf.startP) * t;
+        deformLeaf(leaf, p);
+
+        if (leaf.elapsed >= leaf.durationSec) {
+          readerBookBody.remove(leaf.group);
+          leaf.geoFront.dispose();
+          leaf.geoBack.dispose();
+          leaf.matFront.dispose();
+          if (leaf.matBack.map && leaf.matBack.map !== leaf.matFront.map) leaf.matBack.map.dispose();
+          leaf.matBack.dispose();
+          activeFlips.splice(i, 1);
+          leaf.onComplete?.();
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  }
+</script>
+
+<style>
+  .vhs-stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .vhs-forest-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.72) 86%, rgba(5, 7, 10, 0.92) 100%),
+      linear-gradient(180deg, rgba(8, 12, 16, 0.16) 0%, rgba(8, 12, 16, 0.22) 55%, rgba(8, 10, 14, 0.94) 94%);
+  }
+
+  .vhs-crt-scanlines {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .vhs-tagline {
+    position: absolute;
+    left: 50%;
+    top: 12vh;
+    transform: translateX(-50%);
+    z-index: 3;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .vhs-stage[data-reader-state="open"] .vhs-tagline,
+  .vhs-stage[data-reader-state="opening"] .vhs-tagline {
+    opacity: 0;
+    transform: translate(-50%, -1.8vh);
+  }
+
+  .vhs-tagline :global(.cover-tittle) {
+    margin: 0;
+    font-size: max(16px, 1.35vw);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.72);
+  }
+
+  .vhs-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    display: block;
+  }
+
+  .vhs-cursor-badge {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(12, 16, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .vhs-cursor-badge.hidden {
+    display: none;
+  }
+
+  .vhs-caption-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 78px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: rgba(12, 16, 22, 0.56);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    max-width: calc(100vw - 24px);
+  }
+
+  .vhs-caption-bar.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+  }
+
+  .vhs-nav-arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .vhs-nav-arrow:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: scale(1.06);
+  }
+
+  .vhs-caption-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 190px;
+  }
+
+  .vhs-caption-eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+  }
+
+  .vhs-dot-sep {
+    margin: 0 5px;
+    opacity: 0.5;
+  }
+
+  .vhs-caption-title {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+
+  .vhs-play-pill {
+    margin-top: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .vhs-play-pill:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .vhs-reader-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 7;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    background: rgba(15, 20, 26, 0.78);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+  }
+
+  .vhs-reader-bar.hidden {
+    display: none;
+  }
+
+  .vhs-reader-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .vhs-reader-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .vhs-reader-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .vhs-reader-indicator {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.65);
+    padding: 0 4px;
+  }
+
+  .vhs-reader-divider {
+    width: 1px;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .vhs-reader-cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .vhs-reader-close {
+    color: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  @media (max-width: 760px) {
+    .vhs-stage {
+      height: 100dvh;
+    }
+
+    .vhs-tagline {
+      top: 10vh;
+    }
+
+    .vhs-tagline :global(.cover-tittle) {
+      font-size: 18px;
+      letter-spacing: 0.12em;
+    }
+
+    .vhs-caption-bar {
+      bottom: 68px;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+
+    .vhs-caption-center {
+      min-width: 165px;
+    }
+
+    .vhs-caption-title {
+      font-size: 19px;
+    }
+
+    .vhs-reader-bar {
+      bottom: 68px;
+      padding: 6px 10px;
+      gap: 4px;
+    }
+
+    .vhs-reader-btn,
+    .vhs-reader-cta {
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+  }
+</style>
