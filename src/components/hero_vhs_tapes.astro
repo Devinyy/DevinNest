@@ -4,6 +4,11 @@ import { HERO_PERSONAS } from "../data/personas";
 
 const tapesJson = JSON.stringify(FROSTED_BOOKS);
 const personasJson = JSON.stringify(HERO_PERSONAS);
+const initialTape = FROSTED_BOOKS[0];
+const initialNextTape = FROSTED_BOOKS[1] || FROSTED_BOOKS[0];
+const initialPersona = HERO_PERSONAS.find((p) => p.id === initialTape.personaId) || HERO_PERSONAS[0];
+const initialHeroSummary = `${initialTape.zhTitle} — ${initialPersona.headline}`;
+const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase()} • ${initialTape.tag}`;
 ---
 
 <div
@@ -70,14 +75,16 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     <section id="vhsCaptionBar" class="vhs-caption" aria-live="polite">
       <div class="vhs-caption-row">
         <button type="button" id="vhsPrevTapeBtn" class="vhs-cap-step" aria-label="上一盘磁带">‹</button>
-        <h2 id="vhsCaptionTitle" class="vhs-cap-title vhs-swap-item">01 · EXPLORER</h2>
+        <h2 id="vhsCaptionTitle" class="vhs-cap-title vhs-swap-item">
+          {`${initialTape.code} · ${initialTape.title.toUpperCase()}`}
+        </h2>
         <button type="button" id="vhsNextTapeBtn" class="vhs-cap-step" aria-label="下一盘磁带">›</button>
       </div>
       <button type="button" id="vhsPlayBtn" class="vhs-cap-play" aria-label="取出并翻阅当前磁带">
-        <span id="vhsCaptionSummary" class="vhs-cap-summary vhs-swap-item">探索 · AI 与长文 — 在好奇中探索，在生活里记录</span>
+        <span id="vhsCaptionSummary" class="vhs-cap-summary vhs-swap-item">{initialHeroSummary}</span>
       </button>
       <div class="vhs-cap-meta vhs-swap-item">
-        <span id="vhsCaptionTags">AI &amp; TECH • BLOG ARCHIVE</span>
+        <span id="vhsCaptionTags">{initialCapTags}</span>
       </div>
     </section>
 
@@ -95,7 +102,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
             <dl class="vhs-pj-meta">
               <div class="vhs-pj-meta-group">
                 <dt>[CHANNEL]</dt>
-                <dd id="vhsChCode">01 // EXPLORER</dd>
+                <dd id="vhsChCode">{`${initialTape.code} // ${initialTape.title.toUpperCase()}`}</dd>
               </div>
               <div class="vhs-pj-meta-group">
                 <dt>[YEAR]</dt>
@@ -103,21 +110,29 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
               </div>
               <div class="vhs-pj-meta-group">
                 <dt>[DIMENSION]</dt>
-                <dd id="vhsChDimension">探索 · EXPLORER</dd>
+                <dd id="vhsChDimension">{`${initialPersona.zh} · ${initialPersona.en.toUpperCase()}`}</dd>
               </div>
               <div class="vhs-pj-meta-group">
                 <dt>[SERIES]</dt>
-                <dd id="vhsChSeries">AI &amp; TECH NOTES</dd>
+                <dd id="vhsChSeries">{`${initialTape.tag} • ${initialPersona.badge.toUpperCase()}`}</dd>
               </div>
             </dl>
 
-            <h1 id="vhsChHeadline" class="vhs-pj-headline">在好奇中探索，在生活里记录</h1>
+            <h1 id="vhsChHeadline" class="vhs-pj-headline">{initialPersona.headline}</h1>
             <p id="vhsChDesc" class="vhs-pj-desc">
-              持续追踪 AI AGENT、前端工程化与技术演进，把每一次踩坑、拆解与灵感沉淀为可读的长文与时间线。
+              {initialPersona.desc}
             </p>
 
             <div class="vhs-pj-actions">
-              <a id="vhsChVisit" href="/bloglist" class="vhs-pj-visit">VISIT CHANNEL [↗]</a>
+              <a
+                id="vhsChVisit"
+                href={initialTape.href}
+                target={initialTape.href.startsWith("http") ? "_blank" : undefined}
+                rel={initialTape.href.startsWith("http") ? "noreferrer" : undefined}
+                class="vhs-pj-visit"
+              >
+                {`${initialPersona.ctaText.replace(/\s*→$/, "")} [↗]`}
+              </a>
               <button type="button" id="vhsChEject" class="vhs-pj-eject">[EJECT TO SHELF ⏏]</button>
             </div>
           </div>
@@ -131,8 +146,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
           >
             <div class="vhs-pj-media-stage">
               <div id="vhsChMediaGlow" class="vhs-pj-media-glow" aria-hidden="true"></div>
-              <img id="vhsChAvatar" src="/images/personas/explorer.webp" alt="" class="vhs-pj-avatar" />
-              <span class="vhs-pj-media-hud">CH-01 // PLAY ▶</span>
+              <img id="vhsChAvatar" src={initialPersona.avatar} alt="" class="vhs-pj-avatar" />
+              <span class="vhs-pj-media-hud">{`CH-${initialTape.code} // PLAY ▶`}</span>
             </div>
           </button>
         </article>
@@ -156,8 +171,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         <article class="vhs-pj-slide vhs-pj-next">
           <div class="vhs-pj-next-copy">
             <p class="vhs-pj-section-kicker">[NEXT TAPE]</p>
-            <h2 id="vhsChNextTitle" class="vhs-pj-next-title">Builder</h2>
-            <p id="vhsChNextSub" class="vhs-pj-next-sub">造物 · 开源工程</p>
+            <h2 id="vhsChNextTitle" class="vhs-pj-next-title">{initialNextTape.title}</h2>
+            <p id="vhsChNextSub" class="vhs-pj-next-sub">{initialNextTape.zhTitle}</p>
             <button type="button" id="vhsChEjectEnd" class="vhs-pj-eject">[RETURN TO SHELF ⏏]</button>
           </div>
 
@@ -183,7 +198,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       <div class="vhs-focus-stage">
         <img
           id="vhsFocusImg"
-          src="/images/personas/explorer.webp"
+          src={initialPersona.avatar}
           alt=""
           class="vhs-focus-img"
         />
