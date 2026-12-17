@@ -181,7 +181,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     <div id="vhsFocusModal" class="vhs-focus-modal hidden" role="dialog" aria-modal="true" aria-label="角色主视觉详情">
       <button type="button" id="vhsFocusCloseBtn" class="vhs-focus-close">CLOSE [X]</button>
       <div class="vhs-focus-stage">
-        <img id="vhsFocusImg" src="" alt="" class="vhs-focus-img" />
+        <img
+          id="vhsFocusImg"
+          src="/images/personas/explorer.webp"
+          alt=""
+          class="vhs-focus-img"
+        />
         <p id="vhsFocusCaption" class="vhs-focus-caption"></p>
       </div>
     </div>
@@ -365,9 +370,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const specs = JSON.parse(dataEl.textContent || "[]");
     const personasList = JSON.parse(personasDataEl.textContent || "[]");
     const personaById = new Map(personasList.map((p) => [p.id, p]));
+    const SAFE_IMAGE_PLACEHOLDER =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 400'%3E%3Crect width='320' height='400' rx='16' fill='%2312151a'/%3E%3Ccircle cx='160' cy='154' r='52' fill='none' stroke='%23475569' stroke-width='4'/%3E%3Cpath d='M84 316c12-56 140-56 152 0' fill='none' stroke='%23475569' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E";
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const N = specs.length;
+    let readerState = "idle"; // idle | switching | open
+    let activeOpenIndex = -1;
+    let hoveredTapeIndex = -1;
 
     // 1. HUD 时钟 / 播放计时 / 系统来源 / B&W 开关
     const sessionStartMs = Date.now();
@@ -414,10 +424,26 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         entry.loaded = true;
         entry.listeners.splice(0).forEach((fn) => fn());
       };
+      entry.img.onerror = () => {
+        entry.failed = true;
+      };
       entry.img.src = persona.avatar;
       avatarImageCache.set(persona.id, entry);
       return entry;
     }
+    // 预加载 4 个角色插画，避免进入频道或灯箱时出现裂图与闪烁
+    personasList.forEach((persona) => getPersonaAvatarImage(persona));
+
+    function bindImgFallback(imgEl) {
+      if (!imgEl) return;
+      imgEl.addEventListener("error", () => {
+        if (imgEl.dataset.fallbackApplied === "1") return;
+        imgEl.dataset.fallbackApplied = "1";
+        imgEl.src = SAFE_IMAGE_PLACEHOLDER;
+      });
+    }
+    bindImgFallback(chAvatarEl);
+    bindImgFallback(focusImgEl);
 
     // 2. Three.js 场景初始化
     const renderer = new THREE.WebGLRenderer({
@@ -1055,6 +1081,13 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const redraw = () => {
         renderVhsSleeveCanvas(c, ctx, spec, index, avatarEntry);
         tex.needsUpdate = true;
+        if (readerState === "open" && activeOpenIndex >= 0 && wrapIndex(activeOpenIndex + 1) === index && chNextCanvasEl) {
+          const nctx = chNextCanvasEl.getContext("2d");
+          if (nctx) {
+            nctx.clearRect(0, 0, chNextCanvasEl.width, chNextCanvasEl.height);
+            nctx.drawImage(c, 0, 0, chNextCanvasEl.width, chNextCanvasEl.height);
+          }
+        }
       };
       redraw();
 
@@ -1538,10 +1571,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     let pointerInsideStage = false;
     let lastCursorLabel = "[SCROLL/DRAG]";
 
-    let readerState = "idle"; // idle | switching | open
-    let activeOpenIndex = -1;
-    let hoveredTapeIndex = -1;
-
     // 频道横滑平滑滚动状态
     let channelTargetX = 0;
     let channelCurrentX = 0;
@@ -1665,6 +1694,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
 
       if (chAvatarEl && persona?.avatar) {
+        chAvatarEl.dataset.fallbackApplied = "0";
         chAvatarEl.src = persona.avatar;
         chAvatarEl.alt = `${persona.zh || spec.zhTitle} 3D 形象`;
       }
@@ -1738,7 +1768,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       if (activeOpenIndex < 0 || !focusModalEl || !focusImgEl) return;
       const spec = specs[activeOpenIndex];
       const persona = personaById.get(spec.personaId) || personasList[0];
-      focusImgEl.src = persona?.avatar || "";
+      focusImgEl.dataset.fallbackApplied = "0";
+      focusImgEl.src = persona?.avatar || SAFE_IMAGE_PLACEHOLDER;
       focusImgEl.alt = `${persona?.zh || spec.zhTitle} 主视觉`;
       if (focusCaptionEl) {
         focusCaptionEl.textContent = `[${spec.code} // ${spec.title.toUpperCase()}] ${persona?.headline || spec.zhTitle}`;
@@ -2112,6 +2143,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     });
     brandBtnEl?.addEventListener("click", () => {
       if (readerState !== "idle") ejectTapeChannel();
+    });
+    chVisitEl?.addEventListener("click", (e) => {
+      const href = chVisitEl.getAttribute("href") || "";
+      if (!href.startsWith("#")) return;
+      const targetSection = document.querySelector(href);
+      if (targetSection instanceof HTMLElement) {
+        e.preventDefault();
+        targetSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      }
     });
     chEjectEl?.addEventListener("click", ejectTapeChannel);
     chEjectEndEl?.addEventListener("click", ejectTapeChannel);

@@ -66,13 +66,13 @@ const diaryCards: DiaryCardItem[] = [cocktailCard, ...info.diaryCards];
         </div>
 
         <!-- 文章列表 -->
-        <div class="mt-10 col-span-4">
+        <div id="latest-articles" class="mt-10 col-span-4 scroll-mt-20">
           <Card_8x1 info={info.sectionTitles[0]} />
           <Articles_List />
         </div>
 
         <!-- 个人项目 -->
-        <div class="col-span-4">
+        <div id="personal-projects" class="col-span-4 scroll-mt-20">
           <Card_8x1 info={info.sectionTitles[1]} />
         </div>
         <div class="col-span-4 md:col-span-2">

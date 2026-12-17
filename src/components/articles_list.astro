@@ -70,11 +70,13 @@ try {
     return thumbs[s] || s;
   };
 
+  const fallbackCoverUrl =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 210'%3E%3Crect width='400' height='210' fill='%23181c22'/%3E%3Crect x='24' y='24' width='352' height='162' rx='10' fill='none' stroke='%23334155' stroke-width='2'/%3E%3Ctext x='200' y='112' text-anchor='middle' fill='%2394a3b8' font-family='monospace' font-size='14'%3EDEVIN'S NEST // ARTICLE%3C/text%3E%3C/svg%3E";
+
   function articleCard(article: LatestArticleItem): string {
     const title = esc(article.title);
-    const cover = article.cover
-      ? `<figure class="w-full h-40 md:h-52"><img src="${esc(coverSrc(article.cover))}" alt="${title}" loading="lazy" class="w-full h-full object-cover object-center" /></figure>`
-      : `<img src="https://dummyimage.com/395x208/9c9c9c/fff.png&text=${encodeURIComponent(article.title)}" alt="${title}" class="w-full h-full object-cover object-center" />`;
+    const imgSrc = article.cover ? esc(coverSrc(article.cover)) : fallbackCoverUrl;
+    const cover = `<figure class="w-full h-40 md:h-52"><img src="${imgSrc}" alt="${title}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackCoverUrl}'" class="w-full h-full object-cover object-center" /></figure>`;
     const subdesc = article.subdesc
       ? `<p class="mt-1 text-xs sm:text-sm text-gray-300 line-clamp-2 overflow-hidden">${esc(article.subdesc)}</p>`
       : "";
