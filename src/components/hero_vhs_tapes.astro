@@ -434,59 +434,134 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.restore();
     }
 
+    function createSeededRand(seed) {
+      let s = ((seed + 1) * 2654435761) >>> 0;
+      return () => {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
     function drawCardboardDistress(ctx, W, H, seed) {
-      // 细微纸纤维噪点
-      ctx.fillStyle = "rgba(255,255,255,0.026)";
-      for (let i = 0; i < 1800; i += 1) {
-        ctx.fillRect((i * 97 + seed * 31) % W, (i * 163 + seed * 17) % H, 1.5, 1.5);
+      const rand = createSeededRand(seed);
+
+      // 1. 陈年暖褐灰做旧包浆晕染 + 角落氧化渐暗
+      const patina = ctx.createRadialGradient(W * 0.48, H * 0.46, W * 0.22, W * 0.5, H * 0.5, H * 0.68);
+      patina.addColorStop(0, "rgba(180, 162, 130, 0.03)");
+      patina.addColorStop(0.65, "rgba(28, 24, 18, 0.08)");
+      patina.addColorStop(1, "rgba(12, 10, 8, 0.34)");
+      ctx.fillStyle = patina;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. 多年收纳在盒内的录像带塑料壳“压痕鬼影”（Ring-wear）
+      ctx.save();
+      ctx.strokeStyle = "rgba(235, 224, 200, 0.048)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(42, 92, W - 84, H * 0.56, 18);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(230, 218, 195, 0.042)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(W * 0.33, H * 0.42, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W * 0.67, H * 0.42, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. 细密卡纸纤维与岁月灰尘颗粒（有机随机分布）
+      for (let i = 0; i < 2400; i += 1) {
+        const px = rand() * W;
+        const py = rand() * H;
+        const light = rand() > 0.36;
+        ctx.fillStyle = light
+          ? `rgba(236, 228, 210, ${(0.018 + rand() * 0.045).toFixed(3)})`
+          : `rgba(8, 8, 10, ${(0.08 + rand() * 0.16).toFixed(3)})`;
+        ctx.fillRect(px, py, 1 + rand() * 1.8, 1 + rand() * 1.5);
       }
 
-      // 真实顶部卡槽压痕线（对应原版封面顶部水平折痕，增强 3D 纸套立体感）
-      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-      ctx.fillRect(4, 29, W - 8, 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.fillRect(4, 31, W - 8, 1.5);
+      // 4. 丝印字体脱墨磨蚀斑点（在字体和画面上形成真实的年代斑驳感）
+      for (let i = 0; i < 360; i += 1) {
+        const px = 28 + rand() * (W - 56);
+        const py = 50 + rand() * (H - 100);
+        const rw = 1.2 + rand() * 3.8;
+        const rh = 1 + rand() * 2.4;
+        ctx.fillStyle = `rgba(11, 12, 14, ${(0.22 + rand() * 0.46).toFixed(2)})`;
+        ctx.fillRect(px, py, rw, rh);
+      }
 
-      // 四周细腻有机纸边磨白点阵与细屑（替代大块方格）
-      for (let i = 0; i < 260; i += 1) {
-        const edge = (i + seed) % 4;
-        const alpha = (0.12 + ((i * 7 + seed) % 7) * 0.055).toFixed(2);
-        ctx.fillStyle = `rgba(242, 238, 228, ${alpha})`;
-        const wChip = 1 + ((i * 5 + seed) % 7);
-        const hChip = 1 + ((i * 3 + seed) % 3);
+      // 5. 顶部插槽折痕与纸边起毛磨白（明显复古二手感）
+      ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+      ctx.fillRect(2, 28, W - 4, 2.5);
+      ctx.fillStyle = "rgba(236, 228, 208, 0.22)";
+      ctx.fillRect(2, 30.5, W - 4, 1.8);
+
+      // 沿上唇折痕的连续磨损破口
+      for (let i = 0; i < 95; i += 1) {
+        const px = 8 + rand() * (W - 16);
+        const py = 26 + rand() * 7;
+        ctx.fillStyle = `rgba(236, 228, 210, ${(0.12 + rand() * 0.28).toFixed(2)})`;
+        ctx.fillRect(px, py, 2 + rand() * 10, 1 + rand() * 2);
+      }
+
+      // 6. 四周纸盒边缘磨露米白原纸芯（不规则擦白斑块）
+      for (let i = 0; i < 420; i += 1) {
+        const edge = Math.floor(rand() * 4);
+        const alpha = (0.14 + rand() * 0.36).toFixed(2);
+        ctx.fillStyle = `rgba(234, 226, 206, ${alpha})`;
+        const along = 1.5 + rand() * 13;
+        const depth = 1 + rand() * 4.5;
+        const jitter = rand() * 6;
         if (edge === 0) {
-          ctx.fillRect(((i * 53 + seed * 19) % (W - 14)) + 7, 1 + ((i * 11) % 6), wChip, hChip);
+          ctx.fillRect(6 + rand() * (W - 18), jitter, along, depth);
         } else if (edge === 1) {
-          ctx.fillRect(((i * 61 + seed * 23) % (W - 14)) + 7, H - 7 + ((i * 11) % 5), wChip, hChip);
+          ctx.fillRect(6 + rand() * (W - 18), H - depth - jitter, along, depth);
         } else if (edge === 2) {
-          ctx.fillRect(1 + ((i * 11) % 6), ((i * 71 + seed * 29) % (H - 14)) + 7, hChip, wChip);
+          ctx.fillRect(jitter, 6 + rand() * (H - 18), depth, along);
         } else {
-          ctx.fillRect(W - 7 + ((i * 11) % 5), ((i * 79 + seed * 37) % (H - 14)) + 7, hChip, wChip);
+          ctx.fillRect(W - depth - jitter, 6 + rand() * (H - 18), depth, along);
         }
       }
 
-      // 四角自然磨损屑斑与微斜细划痕
+      // 7. 四角重度磨白褶皱与斜角折痕
       const corners = [
-        [2, 2],
-        [W - 20, 2],
-        [2, H - 20],
-        [W - 20, H - 20],
+        [0, 0, 1, 1],
+        [W, 0, -1, 1],
+        [0, H, 1, -1],
+        [W, H, -1, -1],
       ];
-      corners.forEach(([cx, cy], k) => {
-        for (let j = 0; j < 18; j += 1) {
-          ctx.fillStyle = `rgba(244, 240, 230, ${(0.12 + (j % 4) * 0.07).toFixed(2)})`;
-          ctx.fillRect(cx + ((j * 7 + k * 3) % 18), cy + ((j * 11 + k) % 18), 2, 1.5);
+      corners.forEach(([cx, cy, sx, sy]) => {
+        for (let j = 0; j < 44; j += 1) {
+          const dist = Math.pow(rand(), 1.4) * 34;
+          const ox = cx + sx * (rand() * dist);
+          const oy = cy + sy * (rand() * dist);
+          ctx.fillStyle = `rgba(236, 228, 208, ${(0.16 + rand() * 0.38).toFixed(2)})`;
+          ctx.fillRect(ox, oy, 1.5 + rand() * 4, 1.2 + rand() * 2.5);
         }
+        // 斜向纸角折痕线
+        ctx.strokeStyle = "rgba(235, 226, 205, 0.16)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(cx + sx * (18 + rand() * 14), cy + sy * 2);
+        ctx.lineTo(cx + sx * 2, cy + sy * (20 + rand() * 16));
+        ctx.stroke();
       });
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.075)";
-      ctx.lineWidth = 0.9;
-      for (let i = 0; i < 16; i += 1) {
-        const y = 40 + ((i * 67 + seed * 43) % (H - 80));
-        const x = (i * 89 + seed * 17) % (W - 90);
+      // 8. 纵向与斜向长划痕、折痕纹（复刻 90 年代出租录像带沧桑感）
+      for (let i = 0; i < 28; i += 1) {
+        const y = 36 + rand() * (H - 72);
+        const x = rand() * (W - 60);
+        const len = 18 + rand() * 88;
+        const dy = (rand() - 0.5) * 18;
+        ctx.strokeStyle = rand() > 0.3
+          ? `rgba(238, 230, 212, ${(0.06 + rand() * 0.11).toFixed(2)})`
+          : `rgba(6, 6, 8, ${(0.22 + rand() * 0.25).toFixed(2)})`;
+        ctx.lineWidth = 0.7 + rand() * 0.8;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + 18 + (i % 45), y + ((i % 2) ? 2 : -2));
+        ctx.lineTo(x + len, y + dy);
         ctx.stroke();
       }
     }
@@ -919,17 +994,56 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         bctx.fillStyle = "#b8b8b8";
         bctx.fillRect(4, 28, W - 8, 2);
 
-        // 左右纸盒折边棱线压痕
+        // 左右纸盒折边棱线压痕 + 陈旧存储圆弧压印 + 折角斜皱纹
         bctx.fillStyle = "#525252";
         bctx.fillRect(10, 4, 2, H - 8);
         bctx.fillRect(W - 12, 4, 2, H - 8);
 
-        // 边角略微磨光（降低局部 roughness 让侧光掠过纸盒边缘）
+        bctx.strokeStyle = "rgba(68, 68, 68, 0.55)";
+        bctx.lineWidth = 6;
+        bctx.beginPath();
+        bctx.roundRect(36, 76, W - 72, H * 0.56, 14);
+        bctx.stroke();
+
+        // 四角纸张弯折凹凸纹理
+        const cornerFolds = [
+          [26, 2, 2, 30],
+          [W - 26, 2, W - 2, 30],
+          [26, H - 2, 2, H - 30],
+          [W - 26, H - 2, W - 2, H - 30],
+        ];
+        cornerFolds.forEach(([x1, y1, x2, y2]) => {
+          bctx.strokeStyle = "#cccccc";
+          bctx.lineWidth = 2;
+          bctx.beginPath();
+          bctx.moveTo(x1, y1);
+          bctx.lineTo(x2, y2);
+          bctx.stroke();
+          bctx.strokeStyle = "#3a3a3a";
+          bctx.beginPath();
+          bctx.moveTo(x1 + 2, y1 + 2);
+          bctx.lineTo(x2 + 2, y2 + 2);
+          bctx.stroke();
+        });
+
+        // 随机细划痕物理凹槽
+        for (let i = 0; i < 22; i += 1) {
+          const sx = (i * 83) % (W - 70);
+          const sy = 36 + ((i * 107) % (H - 72));
+          bctx.strokeStyle = i % 2 ? "rgba(56,56,56,0.7)" : "rgba(182,182,182,0.5)";
+          bctx.lineWidth = 1.2;
+          bctx.beginPath();
+          bctx.moveTo(sx, sy);
+          bctx.lineTo(sx + 24 + (i % 46), sy + ((i % 3) - 1) * 8);
+          bctx.stroke();
+        }
+
+        // 边角略微磨光（降低局部 roughness 让侧光掠过纸盒磨损边缘）
         const edgeGloss = rctx.createLinearGradient(0, 0, W, 0);
-        edgeGloss.addColorStop(0, "rgba(90,90,90,0.45)");
-        edgeGloss.addColorStop(0.06, "rgba(90,90,90,0)");
-        edgeGloss.addColorStop(0.94, "rgba(90,90,90,0)");
-        edgeGloss.addColorStop(1, "rgba(90,90,90,0.45)");
+        edgeGloss.addColorStop(0, "rgba(85,85,85,0.52)");
+        edgeGloss.addColorStop(0.08, "rgba(85,85,85,0)");
+        edgeGloss.addColorStop(0.92, "rgba(85,85,85,0)");
+        edgeGloss.addColorStop(1, "rgba(85,85,85,0.52)");
         rctx.fillStyle = edgeGloss;
         rctx.fillRect(0, 0, W, H);
       }
@@ -967,13 +1081,23 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         bctx.fillStyle = "#848484";
         bctx.fillRect(0, 0, W, H);
 
-        // 注塑微颗粒磨砂纹理
+        // 注塑微颗粒磨砂纹理 + 长期插拔磨损微划痕
         for (let i = 0; i < 4200; i += 1) {
           const x = (i * 89) % W;
           const y = (i * 151) % H;
           const b = 122 + (i % 18);
           bctx.fillStyle = `rgb(${b},${b},${b})`;
           bctx.fillRect(x, y, 2, 2);
+        }
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < 24; i += 1) {
+          const sy = 10 + ((i * 37) % (H - 40));
+          const sx = (i * 73) % (W - 90);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + 22 + (i % 55), sy + ((i % 2) ? 1 : -1));
+          ctx.stroke();
         }
 
         // 顶部注塑合模唇线（横贯左右）
@@ -1514,7 +1638,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         new THREE.MeshPhysicalMaterial({
           map: sleeveTex,
           bumpMap: sleeveSurfaceMaps.bumpTex,
-          bumpScale: 0.024,
+          bumpScale: 0.032,
           roughnessMap: sleeveSurfaceMaps.roughTex,
           color: new THREE.Color(0xffffff),
           roughness: 0.72,
