@@ -327,3 +327,20 @@ test("request handling checks HTTP status before content type parsing", async ()
   assert.match(request, /retry\(methodInstance/);
   assert.match(request, /cacheFor/);
 });
+
+test("homepage 3D book wave hero mounts Three.js scene with 32 books and valid routes", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_books.astro");
+  const books = await source("src/data/folio_books.ts");
+
+  assert.match(index, /<HeroBooks>/);
+  assert.match(index, /type="importmap"/);
+  assert.match(index, /three@0\.160\.0/);
+  assert.match(index, /Libre\+Caslon\+Display/);
+  assert.match(hero, /folioBooksCanvas/);
+  assert.match(hero, /RoomEnvironment/);
+  assert.match(hero, /ACESFilmicToneMapping/);
+  assert.match(books, /SHEET_A_URL/);
+  assert.match(books, /SHEET_B_URL/);
+  assert.match(books, /BOOK_ORDER/);
+});

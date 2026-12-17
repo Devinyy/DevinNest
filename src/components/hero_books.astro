@@ -1,0 +1,699 @@
+---
+import {
+  SHEET_A_URL,
+  SHEET_B_URL,
+  SHEET_A_CELLS,
+  SHEET_B_CELLS,
+  BOOK_ORDER,
+} from "../data/folio_books";
+
+const heroConfigJson = JSON.stringify({
+  sheetAUrl: SHEET_A_URL,
+  sheetBUrl: SHEET_B_URL,
+  cells: [...SHEET_A_CELLS, ...SHEET_B_CELLS],
+  order: BOOK_ORDER,
+});
+---
+
+<div id="folioHeroRoot" class="folio-hero-stage" aria-label="Devin's Nest 3D 书浪首页">
+  <!-- 顶部导航（z 5） -->
+  <header id="folioNav" class="folio-nav">
+    <div class="folio-nav-left">
+      <a href="/" class="folio-brand" aria-label="Devin's Nest 首页">
+        <span class="folio-brand-tile" aria-hidden="true">
+          <span class="folio-brand-bar"></span>
+        </span>
+        <span class="folio-brand-text">
+          <span class="folio-brand-name">Devin's Nest</span>
+          <span class="folio-brand-sub">independent blog</span>
+        </span>
+      </a>
+
+      <nav class="folio-center-links" aria-label="主导航">
+        <a href="/bloglist" class="folio-nav-link">
+          <span>博客</span>
+          <svg class="folio-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <a href="/fragmentlist" class="folio-nav-link">日常</a>
+        <a href="/cocktail" class="folio-nav-link">调酒本</a>
+        <a href="#personal-projects" data-scroll-anchor="#personal-projects" class="folio-nav-link">
+          <span>项目</span>
+          <svg class="folio-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </nav>
+    </div>
+
+    <div class="folio-nav-right">
+      <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer" class="folio-nav-link folio-signin-link">
+        GitHub
+      </a>
+      <a href="#latest-articles" data-scroll-anchor="#latest-articles" class="folio-pill-btn">
+        开始阅读
+      </a>
+    </div>
+  </header>
+
+  <!-- 巨型衬线词标 + 副标（z 1） -->
+  <h1 id="folioWordmark" class="folio-wordmark">Devin's Nest</h1>
+
+  <!-- 保留站点原有核心描述并置于词标与目录行之间 -->
+  <div id="folioTagline" class="folio-tagline">
+    <slot name="headline">
+      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+    </slot>
+  </div>
+
+  <!-- 站内入口索引行（z 1，Canvas 之上书籍升起时会从文字前方掠过） -->
+  <nav id="folioLinkRow" class="folio-link-row" aria-label="站内快捷分类">
+    <a href="#latest-articles" data-scroll-anchor="#latest-articles">最新文章</a>
+    <a href="#personal-projects" data-scroll-anchor="#personal-projects">个人项目</a>
+    <a href="/bloglist">博客归档</a>
+    <a href="/fragmentlist">日常碎片</a>
+    <a href="/cocktail">调酒配方本</a>
+    <a href="/bloglist">AI 探索</a>
+    <a href="/bloglist">技术随笔</a>
+    <a href="https://github.com/Devinyy" target="_blank" rel="noreferrer">开源仓库</a>
+  </nav>
+
+  <!-- 全屏透明 Three.js Canvas（z 2） -->
+  <canvas id="folioBooksCanvas" class="folio-books-canvas" aria-hidden="true"></canvas>
+</div>
+
+<script id="folio-books-config" type="application/json" is:inline set:html={heroConfigJson}></script>
+
+<script type="module" is:inline>
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const configEl = document.getElementById("folio-books-config");
+  const rootEl = document.getElementById("folioHeroRoot");
+  const canvasEl = document.getElementById("folioBooksCanvas");
+
+  if (configEl && rootEl && canvasEl) {
+    const { sheetAUrl, sheetBUrl, cells, order } = JSON.parse(configEl.textContent || "{}");
+
+    // 1. UI 进场动画（Web Animations API）
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wordmarkEl = document.getElementById("folioWordmark");
+    const taglineEl = document.getElementById("folioTagline");
+    const navEl = document.getElementById("folioNav");
+    const linkRowEl = document.getElementById("folioLinkRow");
+
+    if (!reducedMotion) {
+      wordmarkEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 4vh)", filter: "blur(14px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1400, delay: 150, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+
+      taglineEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 2vh)", filter: "blur(8px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1100, delay: 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+
+      navEl?.animate(
+        [
+          { opacity: 0, transform: "translateY(-1.2vh)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 900, delay: 700, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+
+      linkRowEl?.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 1.2vh)" },
+          { opacity: 1, transform: "translate(-50%, 0)" },
+        ],
+        { duration: 900, delay: 850, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" },
+      );
+    }
+
+    // 平滑滚动锚点
+    rootEl.addEventListener("click", (event) => {
+      const target = event.target instanceof HTMLElement ? event.target.closest("[data-scroll-anchor]") : null;
+      if (!target) return;
+      const selector = target.getAttribute("data-scroll-anchor");
+      const dest = selector ? document.querySelector(selector) : null;
+      if (dest) {
+        event.preventDefault();
+        dest.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    // 2. Three.js 场景初始化
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    if ("environmentIntensity" in scene) {
+      scene.environmentIntensity = 0.55;
+    }
+
+    const keyLight = new THREE.DirectionalLight(0xfff3e4, 2.4);
+    keyLight.position.set(-4, 6, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbfd2ff, 1.1);
+    rimLight.position.set(6, 3, -4);
+    scene.add(rimLight);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.12);
+    scene.add(ambientLight);
+
+    const camera = new THREE.PerspectiveCamera(19.5, 1, 0.1, 100);
+    camera.position.set(3.6, 2.15, 7.4);
+    camera.lookAt(-1.4, 0.05, -0.6);
+
+    function updateSize() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      camera.fov = w < h ? 40 : 19.5;
+      camera.updateProjectionMatrix();
+    }
+    updateSize();
+    window.addEventListener("resize", updateSize);
+
+    // 3. 书页纹理（256px 奶油底 + 2px 间隔棕色细线）
+    function createPageTexture(verticalLines) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#efe7d6";
+        ctx.fillRect(0, 0, 256, 256);
+        for (let p = 0; p < 256; p += 2) {
+          const alpha = 0.05 + ((p * 17) % 13) / 100;
+          ctx.fillStyle = `rgba(92, 68, 42, ${alpha.toFixed(2)})`;
+          if (verticalLines) {
+            ctx.fillRect(p, 0, 1, 256);
+          } else {
+            ctx.fillRect(0, p, 256, 1);
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const foreEdgeTex = createPageTexture(false);
+    const topBottomTex = createPageTexture(true);
+
+    const foreEdgeMat = new THREE.MeshStandardMaterial({
+      map: foreEdgeTex,
+      roughness: 0.9,
+      envMapIntensity: 0.55,
+    });
+    const topBottomMat = new THREE.MeshStandardMaterial({
+      map: topBottomTex,
+      roughness: 0.9,
+      envMapIntensity: 0.55,
+    });
+
+    // 4. 32 本 3D 精装书队列与弹簧状态
+    const SHEET_W = 2336;
+    const SHEET_H = 1744;
+    const bookGeo = new THREE.BoxGeometry(1, 1.5, 0.2);
+
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+
+    const books = [];
+    const coverMaterials = [];
+
+    function darkenSpine(hex) {
+      const c = new THREE.Color(hex);
+      c.multiplyScalar(0.62);
+      return c;
+    }
+
+    for (let i = 0; i < order.length; i += 1) {
+      const coverIndex = order[i];
+      const cell = cells[coverIndex];
+      const spineCol = darkenSpine(cell.spine);
+
+      const spineMat = new THREE.MeshPhysicalMaterial({
+        color: spineCol,
+        roughness: 0.55,
+        clearcoat: 0.3,
+        envMapIntensity: 0.55,
+      });
+
+      const coverMat = new THREE.MeshPhysicalMaterial({
+        color: spineCol.clone().lerp(new THREE.Color("#ffffff"), 0.15),
+        roughness: 0.42,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.35,
+        envMapIntensity: 0.55,
+      });
+
+      const backMat = new THREE.MeshStandardMaterial({
+        color: spineCol,
+        roughness: 0.6,
+        envMapIntensity: 0.55,
+      });
+
+      coverMaterials.push({ coverIndex, cell, coverMat });
+
+      const mesh = new THREE.Mesh(bookGeo, [
+        foreEdgeMat, // +x
+        spineMat,    // -x
+        topBottomMat,// +y
+        topBottomMat,// -y
+        coverMat,    // +z
+        backMat,     // -z
+      ]);
+
+      const startY = reducedMotion ? 0 : -3;
+      mesh.position.set(0, startY, 0);
+
+      const group = new THREE.Group();
+      group.position.set(1.55 + i * -0.5, -1.12, 0.9 + i * -0.2);
+      group.rotation.y = 0.32;
+      group.add(mesh);
+      scene.add(group);
+
+      books.push({
+        i,
+        group,
+        mesh,
+        y: startY,
+        vy: 0,
+        z: 0,
+        vz: 0,
+      });
+    }
+
+    function applySheetTextures(sheetIndexStart, tex) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+
+      for (const item of coverMaterials) {
+        const belongsToSheetA = item.coverIndex < 18;
+        if ((sheetIndexStart === 0 && belongsToSheetA) || (sheetIndexStart === 18 && !belongsToSheetA)) {
+          const clone = tex.clone();
+          const { x, y, w, h } = item.cell;
+          clone.repeat.set((w - 6) / SHEET_W, (h - 6) / SHEET_H);
+          clone.offset.set((x + 3) / SHEET_W, 1 - (y + h - 3) / SHEET_H);
+          clone.needsUpdate = true;
+          item.coverMat.map = clone;
+          item.coverMat.color.setHex(0xffffff);
+          item.coverMat.needsUpdate = true;
+        }
+      }
+    }
+
+    loader.load(sheetAUrl, (tex) => applySheetTextures(0, tex), undefined, () => {});
+    loader.load(sheetBUrl, (tex) => applySheetTextures(18, tex), undefined, () => {});
+
+    // 5. 指针波浪 + 触摸/闲置自动巡航
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerInside = false;
+    let lastPointerMoveAt = performance.now();
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+
+    window.addEventListener("pointermove", (e) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerInside = true;
+      lastPointerMoveAt = performance.now();
+    }, { passive: true });
+
+    document.addEventListener("mouseleave", () => {
+      pointerInside = false;
+    });
+    window.addEventListener("blur", () => {
+      pointerInside = false;
+    });
+
+    const projVec = new THREE.Vector3();
+    function projectBookPoint(book) {
+      projVec.set(0, 0.1, 0);
+      book.mesh.localToWorld(projVec);
+      projVec.project(camera);
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      return {
+        sx: (projVec.x * 0.5 + 0.5) * w,
+        sy: (-projVec.y * 0.5 + 0.5) * h,
+      };
+    }
+
+    // 6. 帧循环（4 sub-steps 弹簧积分，视口离开首屏后休眠节省 GPU）
+    const K = 70;
+    const C = 12.5;
+    let lastFrameMs = performance.now();
+    const startMs = lastFrameMs;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden || window.scrollY > (rootEl.clientHeight || window.innerHeight) + 60) {
+        lastFrameMs = now;
+        return;
+      }
+
+      const rawDt = Math.max(0, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      const dt = Math.min(rawDt, 0.05);
+      const elapsed = (now - startMs) / 1000;
+
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      const s = Math.max(w, h) * 0.085;
+      const s2 = s * s;
+
+      // 判断使用真实光标或虚拟巡航光标
+      let activePx = pointerX;
+      let activePy = pointerY;
+      let waveActive = pointerInside;
+
+      const idleForMs = now - lastPointerMoveAt;
+      if (isCoarsePointer || (!pointerInside && idleForMs > 4000) || (pointerInside && idleForMs > 4000)) {
+        const p29 = projectBookPoint(books[29]);
+        const p1 = projectBookPoint(books[1]);
+        const u = (Math.sin(elapsed * 0.45) + 1) / 2;
+        activePx = p29.sx + (p1.sx - p29.sx) * u;
+        activePy = p29.sy + (p1.sy - p29.sy) * u;
+        waveActive = true;
+      }
+
+      const subDt = dt / 4;
+
+      for (let idx = 0; idx < books.length; idx += 1) {
+        const book = books[idx];
+        const introReady = reducedMotion || elapsed > 0.25 + (32 - book.i) * 0.035;
+
+        let targetY = -3;
+        let targetZ = 0;
+
+        if (introReady) {
+          let lift = 0;
+          if (waveActive && !reducedMotion) {
+            const { sx, sy } = projectBookPoint(book);
+            const dx = sx - activePx;
+            const dy = (sy - activePy) * 0.55;
+            const influence = Math.exp(-(dx * dx + dy * dy) / s2);
+            lift = 0.78 * influence;
+          }
+          targetY = lift;
+          targetZ = lift * 0.35;
+        }
+
+        for (let step = 0; step < 4; step += 1) {
+          book.vy += ((targetY - book.y) * K - book.vy * C) * subDt;
+          book.y += book.vy * subDt;
+
+          book.vz += ((targetZ - book.z) * K - book.vz * C) * subDt;
+          book.z += book.vz * subDt;
+        }
+
+        book.mesh.position.y = book.y;
+        book.mesh.position.z = book.z;
+        book.mesh.rotation.x = -book.vy * 0.012;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  }
+</script>
+
+<style>
+  .folio-hero-stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .folio-nav {
+    position: absolute;
+    left: 23.3vw;
+    right: 23.4vw;
+    top: 4.6vh;
+    height: 4.4vh;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: max(11px, 0.78vw);
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .folio-nav-left {
+    display: flex;
+    align-items: center;
+  }
+
+  .folio-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: max(8px, 0.7vw);
+    color: #fff;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .folio-brand-tile {
+    position: relative;
+    width: max(26px, 2.1vw);
+    height: max(30px, 2.4vw);
+    border-radius: max(4px, 0.35vw);
+    background: #b8a58a;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .folio-brand-bar {
+    position: absolute;
+    left: 32%;
+    top: 18%;
+    width: 24%;
+    height: 64%;
+    border-radius: 2px;
+    background: #16120d;
+  }
+
+  .folio-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  .folio-brand-name {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-weight: 400;
+    font-size: max(17px, 1.55vw);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .folio-brand-sub {
+    font-family: "Inter", sans-serif;
+    font-weight: 400;
+    font-size: max(8px, 0.6vw);
+    color: rgba(255, 255, 255, 0.7);
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  .folio-center-links {
+    display: flex;
+    align-items: center;
+    gap: 2.3vw;
+    margin-left: 11.4vw;
+  }
+
+  .folio-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: rgba(255, 255, 255, 0.88);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .folio-nav-link:hover {
+    color: rgba(255, 255, 255, 1);
+  }
+
+  .folio-chevron {
+    width: 11px;
+    height: 11px;
+    opacity: 0.75;
+  }
+
+  .folio-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 2.4vw;
+  }
+
+  .folio-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #000;
+    text-decoration: none;
+    border-radius: max(5px, 0.4vw);
+    padding: max(6px, 0.55vw) max(12px, 1vw);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .folio-pill-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .folio-wordmark {
+    --fs: min(30vh, 13.5vw);
+    position: absolute;
+    left: 50%;
+    top: calc(41.5vh - var(--fs) * 0.8);
+    transform: translateX(-50%);
+    z-index: 1;
+    margin: 0;
+    font: 400 var(--fs) / 1 "Libre Caslon Display", Georgia, serif;
+    letter-spacing: -0.02em;
+    color: #fff;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .folio-tagline {
+    position: absolute;
+    left: 50%;
+    top: 43.8vh;
+    transform: translateX(-50%);
+    z-index: 1;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .folio-tagline :global(.cover-tittle) {
+    margin: 0;
+    font-family: "Inter", "MaokenZhuyuanTi", sans-serif;
+    font-size: max(11px, 0.88vw);
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .folio-link-row {
+    position: absolute;
+    left: 50%;
+    top: 48.6vh;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.1vw;
+    font-size: max(10px, 0.74vw);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .folio-link-row a {
+    color: rgba(255, 255, 255, 0.84);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .folio-link-row a:hover {
+    color: #fff;
+  }
+
+  .folio-books-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .folio-hero-stage {
+      height: 100dvh;
+    }
+
+    .folio-nav {
+      left: 5vw;
+      right: max(5vw, 66px);
+      top: 2.5vh;
+      height: auto;
+    }
+
+    .folio-center-links,
+    .folio-signin-link {
+      display: none;
+    }
+
+    .folio-wordmark {
+      --fs: 15vw;
+      top: 15vh;
+    }
+
+    .folio-tagline {
+      top: 25.5vh;
+    }
+
+    .folio-tagline :global(.cover-tittle) {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .folio-link-row {
+      top: 32vh;
+      width: 100%;
+      padding: 0 8vw;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 12px;
+      white-space: normal;
+      box-sizing: border-box;
+    }
+  }
+</style>
