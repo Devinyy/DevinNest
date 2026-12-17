@@ -66,18 +66,18 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     <!-- Three.js 3D 弧形 VHS 磁带转盘 + J-Card 小册子翻页 -->
     <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
 
-    <!-- Arc 风格纯等宽字母底栏字幕（切盘时触发纵向 swap 换入动效） -->
+    <!-- Arc 风格纯等宽字母底栏字幕（极简三层排版，切盘时触发纵向 swap 换入动效） -->
     <section id="vhsCaptionBar" class="vhs-caption" aria-live="polite">
       <div class="vhs-caption-row">
-        <button type="button" id="vhsPrevTapeBtn" class="vhs-cap-step" aria-label="上一盘磁带">[&lt;]</button>
-        <h2 id="vhsCaptionTitle" class="vhs-cap-title vhs-swap-item">EXPLORER</h2>
-        <button type="button" id="vhsNextTapeBtn" class="vhs-cap-step" aria-label="下一盘磁带">[&gt;]</button>
+        <button type="button" id="vhsPrevTapeBtn" class="vhs-cap-step" aria-label="上一盘磁带">‹</button>
+        <h2 id="vhsCaptionTitle" class="vhs-cap-title vhs-swap-item">01 · EXPLORER</h2>
+        <button type="button" id="vhsNextTapeBtn" class="vhs-cap-step" aria-label="下一盘磁带">›</button>
       </div>
-      <p id="vhsCaptionSummary" class="vhs-cap-summary vhs-swap-item">探索 · AI 与长文 — 在好奇中探索，在生活里记录</p>
+      <button type="button" id="vhsPlayBtn" class="vhs-cap-play" aria-label="取出并翻阅当前磁带">
+        <span id="vhsCaptionSummary" class="vhs-cap-summary vhs-swap-item">探索 · AI 与长文 — 在好奇中探索，在生活里记录</span>
+      </button>
       <div class="vhs-cap-meta vhs-swap-item">
-        <span id="vhsCaptionTags">01 · BLOG ARCHIVE • AI &amp; TECH</span>
-        <span class="vhs-cap-sep">•</span>
-        <button type="button" id="vhsPlayBtn" class="vhs-cap-play">[PLAY TAPE ↗]</button>
+        <span id="vhsCaptionTags">AI &amp; TECH • BLOG ARCHIVE</span>
       </div>
     </section>
 
@@ -253,8 +253,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
     scene.add(new THREE.AmbientLight(0xdce6f2, 0.24));
 
-    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-    let baseCamZ = 7.8;
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    let baseCamZ = 5.95;
 
     function applyCameraLayout() {
       const w = crtScreenEl.clientWidth || window.innerWidth;
@@ -263,141 +263,513 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.aspect = w / Math.max(1, h);
 
       if (w < h) {
-        camera.fov = 39;
-        baseCamZ = 7.6;
+        camera.fov = 44;
+        baseCamZ = 6.65;
       } else {
-        camera.fov = 28;
-        baseCamZ = 7.8;
+        camera.fov = 38;
+        baseCamZ = 5.95;
       }
-      camera.position.set(0, 0.16, baseCamZ);
-      camera.lookAt(0, -0.02, 0);
+      camera.position.set(0, 0.14, baseCamZ);
+      camera.lookAt(0, -0.07, 0);
       camera.updateProjectionMatrix();
     }
     applyCameraLayout();
     window.addEventListener("resize", applyCameraLayout);
 
-    // 3. VHS 纸套贴图 & 黑胶磁带壳贴图
-    function createVhsSleeveTexture(spec) {
-      const W = 600;
-      const H = 900;
+    // 2.5 为货架磁带施加轻微 CRT 凸透镜（Barrel Curvature）投影畸变，强化真实显像管球面纵深
+    function applyCrtLensShader(material) {
+      if (!material) return material;
+      material.customProgramCacheKey = () => "crt_convex_lens_v1";
+      material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `#include <project_vertex>
+          vec2 _crtNdc = gl_Position.xy / max(0.0001, gl_Position.w);
+          float _crtR2 = clamp(dot(_crtNdc, _crtNdc), 0.0, 2.2);
+          gl_Position.xy *= (1.032 - 0.048 * _crtR2);`,
+        );
+      };
+      return material;
+    }
+
+    // 3. VHS 纸套贴图（4 种 arcmarumo.com 高定排版变体 + 做旧擦痕 + 半调人像网点）
+    const SLEEVE_TITLE_SPLITS = {
+      Explorer: ["EXPL", "ORER"],
+      Builder: ["BUILD", "ER"],
+      Creator: ["CREA", "TOR"],
+      Mixologist: ["MIXO", "LOGIST"],
+      DevinHarness: ["DEVIN", "HARNESS"],
+      "devin-skills": ["DEVIN", "SKILLS"],
+      "Latest Notes": ["LATEST", "NOTES"],
+      "Mocktail Lab": ["MOCKTAIL", "LAB"],
+      Laya3D: ["LAYA", "3D LAB"],
+      Timeline: ["TIME", "LINE"],
+      Moments: ["MOM", "ENTS"],
+      "Pocket Wiki": ["POCKET", "WIKI"],
+      "Astro v4": ["ASTRO", "FOUR"],
+      "404 Arcade": ["ARCADE", "404"],
+      Photography: ["PHOTO", "GRAPHY"],
+      GitHub: ["GIT", "HUB"],
+    };
+
+    const SLEEVE_ALT_WORDS = {
+      Explorer: ["EXPLORER", "ARCHIVE"],
+      Builder: ["BUILDER", "SYSTEMS"],
+      Creator: ["CREATOR", "FRAGMENTS"],
+      Mixologist: ["MIXOLOGIST", "COCKTAILS"],
+      DevinHarness: ["DEVIN", "HARNESS"],
+      "devin-skills": ["DEVIN", "SKILLS"],
+      "Latest Notes": ["LATEST", "NOTES"],
+      "Mocktail Lab": ["MOCKTAIL", "LAB"],
+      Laya3D: ["LAYA", "ENGINE"],
+      Timeline: ["TIMELINE", "LOGS"],
+      Moments: ["MOMENTS", "DAILY"],
+      "Pocket Wiki": ["POCKET", "WIKI"],
+      "Astro v4": ["ASTRO", "STATIC"],
+      "404 Arcade": ["ARCADE", "GAME"],
+      Photography: ["FRAME", "SHOOTS"],
+      GitHub: ["DEVINYY", "SOURCE"],
+    };
+
+    function drawStretchedText(ctx, text, cx, cy, scaleX, scaleY, baseFont, maxWidth) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scaleX, scaleY);
+      ctx.font = baseFont;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const safeWidth = maxWidth / Math.max(0.15, scaleX);
+      ctx.fillText(text, 0, 0, safeWidth);
+      ctx.restore();
+    }
+
+    function drawCardboardDistress(ctx, W, H, seed) {
+      // 细微纸张颗粒
+      ctx.fillStyle = "rgba(255,255,255,0.032)";
+      for (let i = 0; i < 1500; i += 1) {
+        ctx.fillRect(((i * 97 + seed * 31) % W), ((i * 163 + seed * 17) % H), 2, 2);
+      }
+      // 四周高对比做旧磨白边角（复刻 Arc VHS 纸壳磨损纹理）
+      for (let i = 0; i < 110; i += 1) {
+        const edge = (i + seed) % 4;
+        const alpha = (0.18 + ((i * 7 + seed) % 6) * 0.08).toFixed(2);
+        ctx.fillStyle = `rgba(244, 240, 230, ${alpha})`;
+        const thick = 2 + ((i + seed) % 4);
+        const span = 6 + ((i * 13 + seed) % 24);
+        if (edge === 0) ctx.fillRect(((i * 53 + seed * 19) % (W - 20)) + 10, 1 + (i % 3), span, thick);
+        else if (edge === 1) ctx.fillRect(((i * 61 + seed * 23) % (W - 20)) + 10, H - thick - 1 - (i % 3), span, thick);
+        else if (edge === 2) ctx.fillRect(1 + (i % 3), ((i * 71 + seed * 29) % (H - 20)) + 10, thick, span);
+        else ctx.fillRect(W - thick - 1 - (i % 3), ((i * 79 + seed * 37) % (H - 20)) + 10, thick, span);
+      }
+      // 四角集中白边磨痕 + 细横向刮痕
+      ctx.fillStyle = "rgba(245, 242, 235, 0.34)";
+      const corners = [
+        [2, 2],
+        [W - 18, 2],
+        [2, H - 18],
+        [W - 18, H - 18],
+      ];
+      corners.forEach(([cx, cy], k) => {
+        for (let j = 0; j < 7; j += 1) {
+          ctx.fillRect(cx + ((j * 5 + k) % 14), cy + ((j * 7) % 14), 4, 2);
+        }
+      });
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i += 1) {
+        const y = 70 + ((i * 67 + seed * 43) % (H - 140));
+        const x = (i * 89 + seed * 17) % (W - 90);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 26 + (i % 35), y + ((i % 2) ? 1 : -1));
+        ctx.stroke();
+      }
+    }
+
+    function drawSleeveChrome(ctx, W, H, ink) {
+      // 顶部彩虹条缩微标 + Home Video
+      const barColors = ["#e24c38", "#e88b32", "#ecd046", "#58aa62", "#4782d8"];
+      barColors.forEach((col, bi) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(W / 2 - 40, 26 + bi * 2.4, 20, 1.8);
+      });
+      ctx.fillStyle = ink;
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("DEVIN", W / 2 - 14, 25);
+
+      ctx.fillStyle = ink;
+      ctx.font = 'italic 400 24px "Libre Caslon Display", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("Home Video", W / 2, 68);
+
+      // 底部 VHS / YEAR / 地球线框
+      ctx.textAlign = "left";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(42, H - 82, 74, 38);
+      ctx.fillStyle = ink;
+      ctx.font = "800 23px Inter, sans-serif";
+      ctx.fillText("VHS", 55, H - 54);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = ink;
+      ctx.font = 'italic 400 21px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText("2026", W / 2, H - 54);
+
+      const gx = W - 76;
+      const gy = H - 62;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 30, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 11, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 21, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx - 30, gy);
+      ctx.lineTo(gx + 30, gy);
+      ctx.stroke();
+    }
+
+    function drawHalftoneAvatarBox(ctx, x, y, size, ink, avatarEntry, seed) {
+      ctx.save();
+      ctx.fillStyle = "#08090b";
+      ctx.fillRect(x, y, size, size);
+
+      const cols = 46;
+      const cell = size / cols;
+
+      if (avatarEntry?.loaded && avatarEntry.img.complete && avatarEntry.img.naturalWidth > 0) {
+        const sampleCanvas = document.createElement("canvas");
+        sampleCanvas.width = cols;
+        sampleCanvas.height = cols;
+        const sctx = sampleCanvas.getContext("2d");
+        if (sctx) {
+          const img = avatarEntry.img;
+          const iw = img.naturalWidth;
+          const ih = img.naturalHeight;
+          const crop = Math.min(iw, ih) * 0.78;
+          const sx = (iw - crop) / 2;
+          const sy = (ih - crop) * 0.14;
+          sctx.drawImage(img, sx, sy, crop, crop, 0, 0, cols, cols);
+          const pixels = sctx.getImageData(0, 0, cols, cols).data;
+          ctx.fillStyle = ink;
+          for (let row = 0; row < cols; row += 1) {
+            for (let col = 0; col < cols; col += 1) {
+              const pIdx = (row * cols + col) * 4;
+              const a = pixels[pIdx + 3] / 255;
+              const luma = (0.299 * pixels[pIdx] + 0.587 * pixels[pIdx + 1] + 0.114 * pixels[pIdx + 2]) / 255;
+              const edgeFade = 1 - Math.max(Math.abs(col / cols - 0.5), Math.abs(row / cols - 0.5)) * 0.35;
+              const norm = Math.max(0.06, Math.min(1, luma * a * edgeFade * 1.15));
+              const r = cell * 0.48 * Math.pow(norm, 0.85);
+              if (r > 0.35) {
+                ctx.beginPath();
+                ctx.arc(x + (col + 0.5) * cell, y + (row + 0.5) * cell, r, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+      } else {
+        // 图片尚在加载时的优雅几何网点底纹，加载完成后自动替换为 3D 角色半调网点
+        ctx.fillStyle = ink;
+        for (let row = 0; row < cols; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            const dx = (col - cols / 2) / (cols / 2);
+            const dy = (row - cols / 2 + 2) / (cols / 2);
+            const dist = Math.sqrt(dx * dx * 1.25 + dy * dy * 0.85);
+            const wave = Math.sin(col * 0.25 + row * 0.18 + seed) * 0.12;
+            const norm = Math.max(0.06, Math.min(0.92, 0.78 - dist * 0.55 + wave));
+            const r = cell * 0.44 * norm;
+            ctx.beginPath();
+            ctx.arc(x + (col + 0.5) * cell, y + (row + 0.5) * cell, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.strokeStyle = `${ink}99`;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x, y, size, size);
+      ctx.restore();
+    }
+
+    function renderVhsSleeveCanvas(c, ctx, spec, index, avatarEntry) {
+      const W = c.width;
+      const H = c.height;
+      const variant = index % 4;
+      const pair = SLEEVE_TITLE_SPLITS[spec.title] || [spec.title.toUpperCase().slice(0, 5), spec.title.toUpperCase().slice(5) || "TAPE"];
+      const altPair = SLEEVE_ALT_WORDS[spec.title] || [spec.title.toUpperCase(), spec.tag.split(" ")[0] || "ARCHIVE"];
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (variant === 0) {
+        // 变体 0：MAKEREIGN ACADEMY 建筑字母框 + 3D 角色半调网点方形肖像
+        const inkList = ["#d7d294", "#d8e2ec", "#dac69c", "#a3d6cc"];
+        const ink = inkList[Math.floor(index / 4) % inkList.length];
+        ctx.fillStyle = "#0b0c0e";
+        ctx.fillRect(0, 0, W, H);
+
+        // 上下超拉长高对比衬线字 + 左右垂直外框感
+        drawStretchedText(
+          ctx,
+          altPair[0],
+          W / 2,
+          170,
+          0.62,
+          1.62,
+          '400 108px "Libre Caslon Display", Georgia, serif',
+          W - 84,
+        );
+        ctx.fillStyle = ink;
+        drawStretchedText(
+          ctx,
+          altPair[0],
+          W / 2,
+          170,
+          0.62,
+          1.62,
+          '400 108px "Libre Caslon Display", Georgia, serif',
+          W - 84,
+        );
+
+        // 左右纵向外延字母柱条（营造 MAKEREIGN 门框包夹半调图效果）
+        ctx.fillStyle = `${ink}e6`;
+        ctx.fillRect(46, 178, 22, 505);
+        ctx.fillRect(W - 68, 178, 22, 505);
+
+        drawHalftoneAvatarBox(ctx, 114, 248, W - 228, ink, avatarEntry, index);
+
+        ctx.fillStyle = ink;
+        drawStretchedText(
+          ctx,
+          altPair[1],
+          W / 2,
+          770,
+          0.62,
+          1.62,
+          '400 112px "Libre Caslon Display", Georgia, serif',
+          W - 84,
+        );
+        drawSleeveChrome(ctx, W, H, ink);
+      } else if (variant === 1) {
+        // 变体 1：REFRESH / REMY SHOOTS 双色调顶部氛围画幅 + 下部超拉长双行衬线大字
+        const palettes = [
+          { ink: "#2447d8", dark: "#0a1130", glow: "#1d38ad" },
+          { ink: "#9e2626", dark: "#1b0809", glow: "#6e1618" },
+          { ink: "#227b68", dark: "#091815", glow: "#165448" },
+          { ink: "#b47228", dark: "#171007", glow: "#754714" },
+        ];
+        const pal = palettes[Math.floor(index / 4) % palettes.length];
+        ctx.fillStyle = "#0e1014";
+        ctx.fillRect(0, 0, W, H);
+
+        // 顶部暗调双色调影像窗
+        const px = 44;
+        const py = 92;
+        const pw = W - 88;
+        const ph = 420;
+        const panelGrad = ctx.createLinearGradient(px, py, px + pw, py + ph);
+        panelGrad.addColorStop(0, pal.dark);
+        panelGrad.addColorStop(0.55, pal.glow);
+        panelGrad.addColorStop(1, "#08090c");
+        ctx.fillStyle = panelGrad;
+        ctx.fillRect(px, py, pw, ph);
+
+        if (avatarEntry?.loaded && avatarEntry.img.complete && avatarEntry.img.naturalWidth > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(px, py, pw, ph);
+          ctx.clip();
+          ctx.globalAlpha = 0.42;
+          ctx.filter = "contrast(1.35) brightness(0.85)";
+          const iw = avatarEntry.img.naturalWidth;
+          const ih = avatarEntry.img.naturalHeight;
+          const scale = Math.max(pw / iw, ph / ih) * 1.1;
+          ctx.drawImage(avatarEntry.img, W / 2 - (iw * scale) / 2, py - 18, iw * scale, ih * scale);
+          ctx.filter = "none";
+          ctx.globalCompositeOperation = "multiply";
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = pal.ink;
+          ctx.fillRect(px, py, pw, ph);
+          ctx.restore();
+        } else {
+          const beam = ctx.createRadialGradient(W * 0.56, py + ph * 0.42, 20, W * 0.5, py + ph * 0.5, pw * 0.72);
+          beam.addColorStop(0, `${pal.ink}bb`);
+          beam.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = beam;
+          ctx.fillRect(px, py, pw, ph);
+        }
+
+        ctx.strokeStyle = `${pal.ink}88`;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(px, py, pw, ph);
+
+        ctx.fillStyle = pal.ink;
+        drawStretchedText(
+          ctx,
+          altPair[0],
+          W / 2,
+          618,
+          0.6,
+          1.56,
+          '400 108px "Libre Caslon Display", Georgia, serif',
+          W - 84,
+        );
+        drawStretchedText(
+          ctx,
+          altPair[1],
+          W / 2,
+          770,
+          0.6,
+          1.56,
+          '400 108px "Libre Caslon Display", Georgia, serif',
+          W - 84,
+        );
+        drawSleeveChrome(ctx, W, H, pal.ink);
+      } else if (variant === 2) {
+        // 变体 2：POLLEN 柔光氛围横带 + 上下错位拉长衬线字体
+        const palettes = [
+          { ink: "#b9ab58", band: "rgba(182, 168, 72, 0.34)" },
+          { ink: "#68b0a4", band: "rgba(76, 164, 150, 0.32)" },
+          { ink: "#c78b56", band: "rgba(196, 128, 68, 0.32)" },
+          { ink: "#9e98cc", band: "rgba(138, 128, 206, 0.32)" },
+        ];
+        const pal = palettes[Math.floor(index / 4) % palettes.length];
+        ctx.fillStyle = "#1d1f23";
+        ctx.fillRect(0, 0, W, H);
+
+        // 中部朦胧光学散景横带
+        const haze = ctx.createLinearGradient(0, 325, 0, 610);
+        haze.addColorStop(0, "rgba(0,0,0,0)");
+        haze.addColorStop(0.28, pal.band);
+        haze.addColorStop(0.55, pal.band);
+        haze.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, 325, W, 285);
+
+        const sun = ctx.createRadialGradient(W * 0.42, 468, 14, W * 0.42, 468, 150);
+        sun.addColorStop(0, "rgba(255, 244, 210, 0.24)");
+        sun.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 320, W, 300);
+
+        ctx.fillStyle = pal.ink;
+        drawStretchedText(
+          ctx,
+          pair[0],
+          W / 2,
+          255,
+          0.62,
+          1.72,
+          '400 124px "Libre Caslon Display", Georgia, serif',
+          W - 76,
+        );
+        drawStretchedText(
+          ctx,
+          pair[1],
+          W / 2,
+          712,
+          0.62,
+          1.72,
+          '400 124px "Libre Caslon Display", Georgia, serif',
+          W - 76,
+        );
+
+        // 细星芒点缀
+        ctx.strokeStyle = `${pal.ink}aa`;
+        ctx.lineWidth = 1.6;
+        const sx = W * 0.5;
+        const sy = 468;
+        for (let k = 0; k < 4; k += 1) {
+          const ang = (k * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(sx - Math.cos(ang) * 20, sy - Math.sin(ang) * 20);
+          ctx.lineTo(sx + Math.cos(ang) * 20, sy + Math.sin(ang) * 20);
+          ctx.stroke();
+        }
+
+        drawSleeveChrome(ctx, W, H, pal.ink);
+      } else {
+        // 变体 3：DEPTH FIRST 满屏堆叠巨型拉长电光紫蓝衬线字体（无多余线框）
+        const palettes = [
+          { ink: "#3d42ad", glow: "#1b1f62" },
+          { ink: "#8f2634", glow: "#4b1018" },
+          { ink: "#2b6e68", glow: "#113936" },
+          { ink: "#4759b5", glow: "#1c275e" },
+        ];
+        const pal = palettes[Math.floor(index / 4) % palettes.length];
+        ctx.fillStyle = "#0b0c10";
+        ctx.fillRect(0, 0, W, H);
+
+        const smoke = ctx.createRadialGradient(W * 0.55, H * 0.48, 30, W * 0.48, H * 0.5, 360);
+        smoke.addColorStop(0, `${pal.glow}77`);
+        smoke.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = smoke;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = pal.ink;
+        drawStretchedText(
+          ctx,
+          pair[0],
+          W / 2,
+          292,
+          0.52,
+          1.96,
+          '400 144px "Libre Caslon Display", Georgia, serif',
+          W - 56,
+        );
+        drawStretchedText(
+          ctx,
+          pair[1],
+          W / 2,
+          652,
+          0.52,
+          1.96,
+          '400 144px "Libre Caslon Display", Georgia, serif',
+          W - 56,
+        );
+
+        drawSleeveChrome(ctx, W, H, pal.ink);
+      }
+
+      drawCardboardDistress(ctx, W, H, index + 1);
+    }
+
+    function createVhsSleeveTexture(spec, index = 0) {
+      const W = 640;
+      const H = 960;
       const c = document.createElement("canvas");
       c.width = W;
       c.height = H;
       const ctx = c.getContext("2d");
-      if (!ctx) return new THREE.CanvasTexture(c);
-
-      ctx.fillStyle = "#0e1013";
-      ctx.fillRect(0, 0, W, H);
-
-      const bandGrad = ctx.createLinearGradient(0, H * 0.22, W, H * 0.72);
-      bandGrad.addColorStop(0, "rgba(0,0,0,0)");
-      bandGrad.addColorStop(0.5, `${spec.accent}24`);
-      bandGrad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = bandGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = "rgba(255,255,255,0.032)";
-      for (let i = 0; i < 1600; i += 1) {
-        ctx.fillRect((i * 83) % W, (i * 157) % H, 2, 2);
-      }
-
-      ctx.strokeStyle = `${spec.accent}66`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(20, 20, W - 40, H - 40);
-
-      for (let i = 0; i < 75; i += 1) {
-        const edge = i % 4;
-        ctx.fillStyle = `rgba(255,255,255,${(0.14 + (i % 5) * 0.08).toFixed(2)})`;
-        if (edge === 0) ctx.fillRect((i * 53) % (W - 30) + 15, 2, 6 + (i % 14), 4);
-        else if (edge === 1) ctx.fillRect((i * 61) % (W - 30) + 15, H - 6, 6 + (i % 14), 4);
-        else if (edge === 2) ctx.fillRect(2, (i * 71) % (H - 30) + 15, 4, 8 + (i % 18));
-        else ctx.fillRect(W - 6, (i * 79) % (H - 30) + 15, 4, 8 + (i % 18));
-      }
-
-      ctx.fillStyle = spec.accent;
-      ctx.font = 'italic 400 22px "Libre Caslon Display", Georgia, serif';
-      ctx.textAlign = "center";
-      ctx.fillText("Home Video", W / 2, 62);
-
-      ctx.fillStyle = "#151920";
-      ctx.fillRect(46, 86, W - 92, 340);
-      ctx.strokeStyle = `${spec.accent}88`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(46, 86, W - 92, 340);
-
-      const cx = W / 2;
-      const cy = 256;
-      const orbGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 170);
-      orbGrad.addColorStop(0, `${spec.accent}52`);
-      orbGrad.addColorStop(0.6, `${spec.accent}18`);
-      orbGrad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = orbGrad;
-      ctx.fillRect(48, 88, W - 96, 336);
-
-      ctx.strokeStyle = `${spec.accent}aa`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 94, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, 56, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "700 22px ui-monospace, Menlo, monospace";
-      ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 8);
-
-      const words = spec.title.toUpperCase().split(/\s+/);
-      ctx.save();
-      ctx.fillStyle = spec.accent;
-      ctx.textAlign = "center";
-      if (words.length >= 2) {
-        ctx.font = '400 94px "Libre Caslon Display", Georgia, serif';
-        ctx.fillText(words[0], W / 2, 540);
-        ctx.font = '400 84px "Libre Caslon Display", Georgia, serif';
-        ctx.fillText(words.slice(1).join(" "), W / 2, 636);
-      } else {
-        ctx.font = '400 104px "Libre Caslon Display", Georgia, serif';
-        ctx.fillText(words[0], W / 2, 578);
-      }
-      ctx.restore();
-
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
-      ctx.font = "500 24px Inter, -apple-system, sans-serif";
-      ctx.fillText(spec.zhTitle, W / 2, 706);
-
-      ctx.textAlign = "left";
-      ctx.strokeStyle = spec.accent;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(40, H - 82, 72, 40);
-      ctx.fillStyle = spec.accent;
-      ctx.font = "800 22px Inter, sans-serif";
-      ctx.fillText("VHS", 53, H - 54);
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = spec.accent;
-      ctx.font = '600 20px "Libre Caslon Display", Georgia, serif';
-      ctx.fillText("2026", W / 2, H - 54);
-
-      const gx = W - 74;
-      const gy = H - 62;
-      ctx.strokeStyle = spec.accent;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.ellipse(gx, gy, 28, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(gx, gy, 11, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(gx - 28, gy);
-      ctx.lineTo(gx + 28, gy);
-      ctx.stroke();
-
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      if (!ctx) return tex;
+      const persona = spec?.personaId ? personaById.get(spec.personaId) : null;
+      const avatarEntry = getPersonaAvatarImage(persona);
+
+      const redraw = () => {
+        renderVhsSleeveCanvas(c, ctx, spec, index, avatarEntry);
+        tex.needsUpdate = true;
+      };
+      redraw();
+
+      if (avatarEntry && !avatarEntry.loaded) {
+        avatarEntry.listeners.push(redraw);
+      }
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(redraw);
+      }
       return tex;
     }
 
@@ -791,36 +1163,40 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const TAPE_H = 2.24;
     const TAPE_D = 0.24;
 
-    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.88, TAPE_H * 0.56, TAPE_D * 0.62);
-    const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D);
+    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.88, TAPE_H * 0.56, TAPE_D * 0.62, 8, 8, 1);
+    const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D, 10, 14, 1);
 
     const tapes = [];
     const sleeveMeshes = [];
 
     for (let i = 0; i < N; i += 1) {
       const spec = specs[i];
-      const sleeveTex = createVhsSleeveTexture(spec);
+      const sleeveTex = createVhsSleeveTexture(spec, i);
       const shellTex = createCassetteShellTexture(spec);
 
-      const spineMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(spec.spine),
-        roughness: 0.45,
-        clearcoat: 0.55,
-        transparent: true,
-        opacity: 1,
-      });
+      const spineMat = applyCrtLensShader(
+        new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(spec.spine),
+          roughness: 0.45,
+          clearcoat: 0.55,
+          transparent: true,
+          opacity: 1,
+        }),
+      );
 
-      const sleeveFrontMat = new THREE.MeshPhysicalMaterial({
-        map: sleeveTex,
-        color: new THREE.Color(0xffffff),
-        roughness: 0.34,
-        metalness: 0.06,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.22,
-        transparent: true,
-        opacity: 1,
-        envMapIntensity: 0.85,
-      });
+      const sleeveFrontMat = applyCrtLensShader(
+        new THREE.MeshPhysicalMaterial({
+          map: sleeveTex,
+          color: new THREE.Color(0xffffff),
+          roughness: 0.34,
+          metalness: 0.06,
+          clearcoat: 0.72,
+          clearcoatRoughness: 0.22,
+          transparent: true,
+          opacity: 1,
+          envMapIntensity: 0.85,
+        }),
+      );
 
       const sleeveMesh = new THREE.Mesh(sleeveGeo, [
         spineMat,
@@ -833,21 +1209,25 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       sleeveMesh.userData.tapeIndex = i;
       sleeveMeshes.push(sleeveMesh);
 
-      const cassetteMat = new THREE.MeshPhysicalMaterial({
-        map: shellTex,
-        color: new THREE.Color(0xffffff),
-        roughness: 0.5,
-        metalness: 0.15,
-        clearcoat: 0.35,
-        transparent: true,
-        opacity: 1,
-      });
-      const cassetteSideMat = new THREE.MeshStandardMaterial({
-        color: 0x101216,
-        roughness: 0.68,
-        transparent: true,
-        opacity: 1,
-      });
+      const cassetteMat = applyCrtLensShader(
+        new THREE.MeshPhysicalMaterial({
+          map: shellTex,
+          color: new THREE.Color(0xffffff),
+          roughness: 0.5,
+          metalness: 0.15,
+          clearcoat: 0.35,
+          transparent: true,
+          opacity: 1,
+        }),
+      );
+      const cassetteSideMat = applyCrtLensShader(
+        new THREE.MeshStandardMaterial({
+          color: 0x101216,
+          roughness: 0.68,
+          transparent: true,
+          opacity: 1,
+        }),
+      );
       const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [
         cassetteSideMat,
         cassetteSideMat,
@@ -1111,7 +1491,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
     function applyCaptionSwap(nextIndex) {
       const wrapped = wrapIndex(nextIndex);
-      if (wrapped === activeTapeIndex && captionTitleEl?.textContent === specs[wrapped].title.toUpperCase()) return;
+      const expectedTitle = `${specs[wrapped].code} · ${specs[wrapped].title.toUpperCase()}`;
+      if (wrapped === activeTapeIndex && captionTitleEl?.textContent === expectedTitle) return;
       activeTapeIndex = wrapped;
 
       const spec = specs[activeTapeIndex];
@@ -1122,10 +1503,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       captionBarEl.classList.remove("is-swapping-in");
       captionBarEl.classList.add("is-swapping-out");
       setTimeout(() => {
-        if (captionTitleEl) captionTitleEl.textContent = spec.title.toUpperCase();
-        if (captionSummaryEl) captionSummaryEl.textContent = `${spec.zhTitle} · ${persona?.headline || ""}`;
+        if (captionTitleEl) captionTitleEl.textContent = `${spec.code} · ${spec.title.toUpperCase()}`;
+        if (captionSummaryEl) captionSummaryEl.textContent = `${spec.zhTitle} — ${persona?.headline || ""}`;
         if (captionTagsEl) {
-          captionTagsEl.textContent = `${spec.code} // ${spec.tag} • ${persona?.badge?.toUpperCase() || "ARCHIVE"}`;
+          captionTagsEl.textContent = `${spec.tag} • ${persona?.badge?.toUpperCase() || "ARCHIVE"}`;
         }
         captionBarEl.classList.remove("is-swapping-out");
         void captionBarEl.offsetWidth;
@@ -1169,7 +1550,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.getWorldDirection(tempForward);
       tempUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
 
-      const dist = w < h ? 5.6 : 5.8;
+      const dist = w < h ? 4.85 : 4.65;
       const visH = 2 * dist * Math.tan(halfFovRad);
       const visW = visH * aspect;
       const openFullWidth = READ_W * 2.08;
@@ -1360,7 +1741,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }, 65);
     }
 
-    function updateRaycastHover(clientX, clientY) {
+    function updateRaycastHover(clientX, clientY, targetEl = null) {
       const rect = canvasEl.getBoundingClientRect();
       ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
@@ -1384,6 +1765,16 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
 
       if (readerState !== "idle") {
+        rootEl.classList.remove("tape-over");
+        cursorBadgeEl?.classList.remove("is-on");
+        return;
+      }
+
+      const overHudControl = Boolean(
+        !isDragging && targetEl instanceof HTMLElement && targetEl.closest("a, button, .arrow-down, .arrow-down-wrap"),
+      );
+      if (overHudControl) {
+        hoveredTapeIndex = -1;
         rootEl.classList.remove("tape-over");
         cursorBadgeEl?.classList.remove("is-on");
         return;
@@ -1454,7 +1845,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
           setTargetPosition(nextPos);
         }
 
-        updateRaycastHover(e.clientX, e.clientY);
+        updateRaycastHover(e.clientX, e.clientY, e.target);
       },
       { passive: true },
     );
@@ -1612,11 +2003,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       // 相机跟随鼠标细微视差（复刻 Arc 空间感）
       if (readerState === "idle" && !reducedMotion && !isCoarsePointer) {
         const targetCamX = ptrNdcX * 0.22;
-        const targetCamY = 0.16 - ptrNdcY * 0.09;
+        const targetCamY = 0.14 - ptrNdcY * 0.08;
         camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 5);
         camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5);
         camera.position.z = baseCamZ;
-        camera.lookAt(0, -0.02, 0);
+        camera.lookAt(0, -0.07, 0);
       }
 
       const targetDim = readerState === "open" || readerState === "opening" ? 1 : 0;
@@ -1625,15 +2016,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const w = crtScreenEl.clientWidth || window.innerWidth;
       const h = crtScreenEl.clientHeight || window.innerHeight;
       const isMobile = w < h;
-      const radius = isMobile ? 5.2 : 6.1;
-      const stepAngle = isMobile ? 0.34 : 0.335;
+      const radius = isMobile ? 4.0 : 4.65;
+      const stepAngle = isMobile ? 0.40 : 0.43;
       const isSettled = !isDragging && !isScrollingCarousel && Math.abs(continuousPos - carouselPos) < 0.08;
 
       for (let idx = 0; idx < N; idx += 1) {
         const tape = tapes[idx];
         const delta = shortestCircularDelta(idx, carouselPos, N);
         const absDelta = Math.abs(delta);
-        const visibleRange = isMobile ? 2.4 : 2.75;
+        const visibleRange = isMobile ? 2.35 : 2.65;
 
         if (absDelta > visibleRange && idx !== activeOpenIndex) {
           tape.group.visible = false;
@@ -1643,8 +2034,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
         const theta = delta * stepAngle;
         const arcX = Math.sin(theta) * radius;
-        const arcZ = (Math.cos(theta) - 1) * radius * 0.72 - absDelta * 0.22;
-        const arcY = -0.02 - absDelta * absDelta * 0.08;
+        const arcZ = (Math.cos(theta) - 1) * radius * 1.15 - absDelta * 0.24;
+        const arcY = 0.09 - absDelta * absDelta * 0.14;
 
         const isCenterFocus = absDelta < 0.22;
         // 原样复刻 Arc：拖拽/滚动旋转时黑磁带缩回盒内，松手正位后向上抽出一截！
@@ -1654,8 +2045,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         tape.cassetteMesh.visible = tape.pullUp > 0.04;
 
         tape.group.position.set(arcX, arcY, arcZ);
-        tape.group.rotation.y = -theta * 0.45;
-        tape.group.rotation.z = -theta * 0.28;
+        tape.group.rotation.y = -theta * 0.62;
+        tape.group.rotation.z = -theta * 0.44;
 
         const shade = isCenterFocus ? 1.0 : Math.max(0.28, 0.56 - (absDelta - 1) * 0.22);
         const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.55) / (visibleRange - 1.45));
@@ -1770,7 +2161,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     cursor: grab;
     user-select: none;
     touch-action: pan-y;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", "Noto Sans SC", monospace;
   }
 
   .vhs-stage.tape-over {
@@ -1869,11 +2260,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     inset: 2.2vh 2.1vw;
     z-index: 9;
     pointer-events: none;
-    border-radius: 24px;
+    border-radius: 34px;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(255, 255, 255, 0.035) 0%, transparent 58%),
+      radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.56) 100%);
     box-shadow:
       0 0 0 40px #040507,
-      inset 0 0 36px rgba(0, 0, 0, 0.85),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      inset 0 0 48px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.11);
   }
 
   /* 顶部 VCR OSD 栏 */
@@ -2032,18 +2426,18 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     display: block;
   }
 
-  /* Arc 纯等宽底栏字幕 + 切盘垂直 swap 动画 */
+  /* Arc 纯等宽底栏字幕（复刻 3 层层级：淡灰标题 -> 紧凑粗白 2 行简介 -> 淡灰标签） */
   .vhs-caption {
     position: absolute;
     left: 50%;
-    bottom: calc(2.2vh + 52px);
+    bottom: calc(2.2vh + 54px);
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    max-width: min(560px, 90vw);
+    max-width: min(380px, 88vw);
     transition: opacity 0.28s ease, transform 0.28s ease;
   }
 
@@ -2080,37 +2474,65 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .vhs-caption-row {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
+    justify-content: center;
+    gap: 10px;
   }
 
   .vhs-cap-title {
     margin: 0;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 10.5px;
+    font-weight: 500;
     letter-spacing: 0.14em;
-    color: #fff;
+    color: rgba(255, 255, 255, 0.48);
+    text-transform: uppercase;
   }
 
   .vhs-cap-step {
     background: transparent;
     border: none;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.35);
     font-family: inherit;
-    font-size: 12px;
-    padding: 2px 6px;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0 4px;
     cursor: pointer;
-    transition: color 0.2s ease;
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.2s ease;
+  }
+  .vhs-caption:hover .vhs-cap-step,
+  .vhs-caption:focus-within .vhs-cap-step {
+    opacity: 1;
   }
   .vhs-cap-step:hover {
     color: #fff;
   }
 
+  .vhs-cap-play {
+    display: inline-flex;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 4px 0 5px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: center;
+  }
+
   .vhs-cap-summary {
-    margin: 4px 0 2px;
-    font-size: 11px;
+    display: block;
+    margin: 0;
+    max-width: 22em;
+    font-size: 12.5px;
+    font-weight: 700;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.96);
+    line-height: 1.38;
+    text-transform: uppercase;
+    transition: opacity 0.2s ease;
+  }
+  .vhs-cap-play:hover .vhs-cap-summary {
+    opacity: 0.84;
   }
 
   .vhs-cap-meta {
@@ -2118,26 +2540,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     align-items: center;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     font-size: 10px;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.56);
-  }
-
-  .vhs-cap-play {
-    background: transparent;
-    border: none;
-    color: rgba(255, 255, 255, 0.88);
-    font-family: inherit;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    padding: 2px 4px;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .vhs-cap-play:hover {
-    color: #fff;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    color: rgba(255, 255, 255, 0.46);
+    text-transform: uppercase;
   }
 
   .vhs-foot {
@@ -2277,8 +2685,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
     .vhs-crt-bezel {
       inset: 1.2vh 1.6vw;
-      border-radius: 14px;
-      box-shadow: 0 0 0 24px #040507, inset 0 0 22px rgba(0, 0, 0, 0.85);
+      border-radius: 22px;
+      box-shadow: 0 0 0 24px #040507, inset 0 0 26px rgba(0, 0, 0, 0.88);
     }
 
     .vhs-head {
@@ -2293,8 +2701,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-osd-time,
-    .vhs-head-right,
-    .vhs-cap-sep {
+    .vhs-head-right {
       display: none;
     }
 
@@ -2311,11 +2718,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-caption {
-      bottom: 66px;
+      bottom: 72px;
+    }
+
+    .vhs-cap-summary {
+      font-size: 11px;
+      max-width: 24em;
     }
 
     .vhs-cap-meta {
-      flex-direction: column;
       gap: 4px;
     }
 
