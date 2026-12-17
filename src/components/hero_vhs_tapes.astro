@@ -122,6 +122,86 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       </div>
     </footer>
 
+    <!-- Sculpted 3D Barrel-Curved CRT TV Bezel Housing（复刻 arcmarumo.com 真实立体电视边框与内凹斜角） -->
+    <svg
+      id="vhsTvFrame"
+      class="vhs-tv-frame"
+      viewBox="0 0 1440 900"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="tvChassisTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#050608" />
+          <stop offset="48%" stop-color="#171a20" />
+          <stop offset="88%" stop-color="#0b0c10" />
+          <stop offset="100%" stop-color="#020304" />
+        </linearGradient>
+        <linearGradient id="tvChassisSideL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#040506" />
+          <stop offset="45%" stop-color="#181b21" />
+          <stop offset="84%" stop-color="#0b0d11" />
+          <stop offset="100%" stop-color="#020304" />
+        </linearGradient>
+        <linearGradient id="tvChassisSideR" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0%" stop-color="#040506" />
+          <stop offset="45%" stop-color="#181b21" />
+          <stop offset="84%" stop-color="#0b0d11" />
+          <stop offset="100%" stop-color="#020304" />
+        </linearGradient>
+        <linearGradient id="tvInnerRimGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+          <stop offset="18%" stop-color="rgba(255,255,255,0.08)" />
+          <stop offset="82%" stop-color="rgba(255,255,255,0.06)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0.16)" />
+        </linearGradient>
+      </defs>
+
+      <!-- 最外层纯黑机壳底框 + 中空显像管弧形视窗 -->
+      <path
+        fill="#040507"
+        fill-rule="evenodd"
+        d="M0,0 H1440 V900 H0 Z M52,36 Q720,16 1388,36 Q1404,37 1406,54 Q1424,450 1406,846 Q1404,863 1388,864 Q720,884 52,864 Q36,863 34,846 Q16,450 34,54 Q36,37 52,36 Z"
+      />
+
+      <!-- 上下模塑立体坡面边框 -->
+      <path
+        fill="url(#tvChassisTop)"
+        fill-rule="evenodd"
+        d="M22,12 H1418 V888 H22 Z M52,36 Q720,16 1388,36 Q1404,37 1406,54 Q1424,450 1406,846 Q1404,863 1388,864 Q720,884 52,864 Q36,863 34,846 Q16,450 34,54 Q36,37 52,36 Z"
+      />
+
+      <!-- 左右弧形加厚侧翼（营造电视机壳包裹凸面玻璃的厚度感） -->
+      <path
+        fill="url(#tvChassisSideL)"
+        d="M14,12 L52,36 Q36,37 34,54 Q16,450 34,846 Q36,863 52,864 L14,888 L0,888 L0,12 Z"
+        opacity="0.92"
+      />
+      <path
+        fill="url(#tvChassisSideR)"
+        d="M1426,12 L1388,36 Q1404,37 1406,54 Q1424,450 1406,846 Q1404,863 1388,864 L1426,888 L1440,888 L1440,12 Z"
+        opacity="0.92"
+      />
+
+      <!-- 机身四角模塑分模暗线 -->
+      <path stroke="rgba(255,255,255,0.065)" stroke-width="1" fill="none" d="M32,12 V888 M1408,12 V888" />
+      <path stroke="rgba(0,0,0,0.9)" stroke-width="2" fill="none" d="M20,12 H1420 M20,888 H1420" />
+
+      <!-- 玻璃内框高光斜角唇边 + 深凹暗影沟槽 -->
+      <path
+        fill="none"
+        stroke="rgba(0,0,0,0.96)"
+        stroke-width="10"
+        d="M52,36 Q720,16 1388,36 Q1404,37 1406,54 Q1424,450 1406,846 Q1404,863 1388,864 Q720,884 52,864 Q36,863 34,846 Q16,450 34,54 Q36,37 52,36 Z"
+      />
+      <path
+        fill="none"
+        stroke="url(#tvInnerRimGrad)"
+        stroke-width="2.2"
+        d="M52,35 Q720,15 1388,35 Q1405,36 1407,54 Q1425,450 1407,846 Q1405,864 1388,865 Q720,885 52,865 Q35,864 33,846 Q15,450 33,54 Q35,36 52,35 Z"
+      />
+    </svg>
+
     <!-- 内屏圆角玻璃内阴影罩 -->
     <div id="vhsCrtBezel" class="vhs-crt-bezel" aria-hidden="true"></div>
   </div>
@@ -241,17 +321,23 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.65;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.38;
 
-    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.25);
-    keyLight.position.set(0, 3.8, 6.2);
+    // 主聚光斜照（制造纸盒与注塑磁带壳的 3D 明暗层次与压痕高光）
+    const keyLight = new THREE.DirectionalLight(0xfff6ed, 2.7);
+    keyLight.position.set(2.8, 4.6, 4.9);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 1.05);
-    rimLight.position.set(4.5, 2.5, -3.5);
-    scene.add(rimLight);
+    // 双侧轮廓轮廓光（打亮两侧倾斜磁带的 3D 侧脊厚度与塑料倒角高光）
+    const rimLightLeft = new THREE.DirectionalLight(0x9fc6ff, 1.4);
+    rimLightLeft.position.set(-5.4, 2.5, 2.0);
+    scene.add(rimLightLeft);
 
-    scene.add(new THREE.AmbientLight(0xdce6f2, 0.24));
+    const rimLightRight = new THREE.DirectionalLight(0xd9e8ff, 1.25);
+    rimLightRight.position.set(5.4, 2.1, -1.5);
+    scene.add(rimLightRight);
+
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.12));
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     let baseCamZ = 5.95;
@@ -344,44 +430,58 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     function drawCardboardDistress(ctx, W, H, seed) {
-      // 细微纸张颗粒
-      ctx.fillStyle = "rgba(255,255,255,0.032)";
-      for (let i = 0; i < 1500; i += 1) {
-        ctx.fillRect(((i * 97 + seed * 31) % W), ((i * 163 + seed * 17) % H), 2, 2);
+      // 细微纸纤维噪点
+      ctx.fillStyle = "rgba(255,255,255,0.026)";
+      for (let i = 0; i < 1800; i += 1) {
+        ctx.fillRect((i * 97 + seed * 31) % W, (i * 163 + seed * 17) % H, 1.5, 1.5);
       }
-      // 四周高对比做旧磨白边角（复刻 Arc VHS 纸壳磨损纹理）
-      for (let i = 0; i < 110; i += 1) {
+
+      // 真实顶部卡槽压痕线（对应原版封面顶部水平折痕，增强 3D 纸套立体感）
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.fillRect(4, 29, W - 8, 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(4, 31, W - 8, 1.5);
+
+      // 四周细腻有机纸边磨白点阵与细屑（替代大块方格）
+      for (let i = 0; i < 260; i += 1) {
         const edge = (i + seed) % 4;
-        const alpha = (0.18 + ((i * 7 + seed) % 6) * 0.08).toFixed(2);
-        ctx.fillStyle = `rgba(244, 240, 230, ${alpha})`;
-        const thick = 2 + ((i + seed) % 4);
-        const span = 6 + ((i * 13 + seed) % 24);
-        if (edge === 0) ctx.fillRect(((i * 53 + seed * 19) % (W - 20)) + 10, 1 + (i % 3), span, thick);
-        else if (edge === 1) ctx.fillRect(((i * 61 + seed * 23) % (W - 20)) + 10, H - thick - 1 - (i % 3), span, thick);
-        else if (edge === 2) ctx.fillRect(1 + (i % 3), ((i * 71 + seed * 29) % (H - 20)) + 10, thick, span);
-        else ctx.fillRect(W - thick - 1 - (i % 3), ((i * 79 + seed * 37) % (H - 20)) + 10, thick, span);
+        const alpha = (0.12 + ((i * 7 + seed) % 7) * 0.055).toFixed(2);
+        ctx.fillStyle = `rgba(242, 238, 228, ${alpha})`;
+        const wChip = 1 + ((i * 5 + seed) % 7);
+        const hChip = 1 + ((i * 3 + seed) % 3);
+        if (edge === 0) {
+          ctx.fillRect(((i * 53 + seed * 19) % (W - 14)) + 7, 1 + ((i * 11) % 6), wChip, hChip);
+        } else if (edge === 1) {
+          ctx.fillRect(((i * 61 + seed * 23) % (W - 14)) + 7, H - 7 + ((i * 11) % 5), wChip, hChip);
+        } else if (edge === 2) {
+          ctx.fillRect(1 + ((i * 11) % 6), ((i * 71 + seed * 29) % (H - 14)) + 7, hChip, wChip);
+        } else {
+          ctx.fillRect(W - 7 + ((i * 11) % 5), ((i * 79 + seed * 37) % (H - 14)) + 7, hChip, wChip);
+        }
       }
-      // 四角集中白边磨痕 + 细横向刮痕
-      ctx.fillStyle = "rgba(245, 242, 235, 0.34)";
+
+      // 四角自然磨损屑斑与微斜细划痕
       const corners = [
         [2, 2],
-        [W - 18, 2],
-        [2, H - 18],
-        [W - 18, H - 18],
+        [W - 20, 2],
+        [2, H - 20],
+        [W - 20, H - 20],
       ];
       corners.forEach(([cx, cy], k) => {
-        for (let j = 0; j < 7; j += 1) {
-          ctx.fillRect(cx + ((j * 5 + k) % 14), cy + ((j * 7) % 14), 4, 2);
+        for (let j = 0; j < 18; j += 1) {
+          ctx.fillStyle = `rgba(244, 240, 230, ${(0.12 + (j % 4) * 0.07).toFixed(2)})`;
+          ctx.fillRect(cx + ((j * 7 + k * 3) % 18), cy + ((j * 11 + k) % 18), 2, 1.5);
         }
       });
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 14; i += 1) {
-        const y = 70 + ((i * 67 + seed * 43) % (H - 140));
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.075)";
+      ctx.lineWidth = 0.9;
+      for (let i = 0; i < 16; i += 1) {
+        const y = 40 + ((i * 67 + seed * 43) % (H - 80));
         const x = (i * 89 + seed * 17) % (W - 90);
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + 26 + (i % 35), y + ((i % 2) ? 1 : -1));
+        ctx.lineTo(x + 18 + (i % 45), y + ((i % 2) ? 2 : -2));
         ctx.stroke();
       }
     }
@@ -773,63 +873,231 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return tex;
     }
 
-    function createCassetteShellTexture(spec) {
+    function createVhsSleeveSurfaceMaps() {
+      const W = 512;
+      const H = 768;
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = W;
+      bumpCanvas.height = H;
+      const bctx = bumpCanvas.getContext("2d");
+
+      const roughCanvas = document.createElement("canvas");
+      roughCanvas.width = W;
+      roughCanvas.height = H;
+      const rctx = roughCanvas.getContext("2d");
+
+      if (bctx && rctx) {
+        // 纸板凹凸基底
+        bctx.fillStyle = "#808080";
+        bctx.fillRect(0, 0, W, H);
+        rctx.fillStyle = "#c8c8c8"; // 偏哑光硬卡纸粗糙度
+        rctx.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 6500; i += 1) {
+          const px = (i * 113) % W;
+          const py = (i * 197) % H;
+          const tone = 112 + (i % 34);
+          bctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+          bctx.fillRect(px, py, 2, 1.5);
+          if (i % 4 === 0) {
+            const rt = 175 + (i % 55);
+            rctx.fillStyle = `rgb(${rt},${rt},${rt})`;
+            rctx.fillRect(px, py, 3, 2);
+          }
+        }
+
+        // 顶部插入口横压折痕（物理高光脊 + 凹槽阴影）
+        bctx.fillStyle = "#e0e0e0";
+        bctx.fillRect(4, 21, W - 8, 3);
+        bctx.fillStyle = "#2c2c2c";
+        bctx.fillRect(4, 24, W - 8, 4);
+        bctx.fillStyle = "#b8b8b8";
+        bctx.fillRect(4, 28, W - 8, 2);
+
+        // 左右纸盒折边棱线压痕
+        bctx.fillStyle = "#525252";
+        bctx.fillRect(10, 4, 2, H - 8);
+        bctx.fillRect(W - 12, 4, 2, H - 8);
+
+        // 边角略微磨光（降低局部 roughness 让侧光掠过纸盒边缘）
+        const edgeGloss = rctx.createLinearGradient(0, 0, W, 0);
+        edgeGloss.addColorStop(0, "rgba(90,90,90,0.45)");
+        edgeGloss.addColorStop(0.06, "rgba(90,90,90,0)");
+        edgeGloss.addColorStop(0.94, "rgba(90,90,90,0)");
+        edgeGloss.addColorStop(1, "rgba(90,90,90,0.45)");
+        rctx.fillStyle = edgeGloss;
+        rctx.fillRect(0, 0, W, H);
+      }
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const roughTex = new THREE.CanvasTexture(roughCanvas);
+      roughTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return { bumpTex, roughTex };
+    }
+
+    function createCassetteShellMaps() {
       const W = 512;
       const H = 320;
-      const c = document.createElement("canvas");
-      c.width = W;
-      c.height = H;
-      const ctx = c.getContext("2d");
-      if (!ctx) return new THREE.CanvasTexture(c);
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = W;
+      mapCanvas.height = H;
+      const ctx = mapCanvas.getContext("2d");
 
-      ctx.fillStyle = "#101216";
-      ctx.fillRect(0, 0, W, H);
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = W;
+      bumpCanvas.height = H;
+      const bctx = bumpCanvas.getContext("2d");
 
-      ctx.fillStyle = "#1b1f26";
-      ctx.fillRect(24, 12, W - 48, 44);
-      for (let x = 44; x < W - 44; x += 13) {
+      if (ctx && bctx) {
+        // 真实注塑深炭黑 ABS 塑料壳体（保持暗哑黑胶塑料质感，依靠斜角与竖纹高光区分层次）
+        const shellGrad = ctx.createLinearGradient(0, 0, 0, H);
+        shellGrad.addColorStop(0, "#15171b");
+        shellGrad.addColorStop(0.18, "#0e1014");
+        shellGrad.addColorStop(0.65, "#0a0c0f");
+        shellGrad.addColorStop(1, "#060709");
+        ctx.fillStyle = shellGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        bctx.fillStyle = "#848484";
+        bctx.fillRect(0, 0, W, H);
+
+        // 注塑微颗粒磨砂纹理
+        for (let i = 0; i < 4200; i += 1) {
+          const x = (i * 89) % W;
+          const y = (i * 151) % H;
+          const b = 122 + (i % 18);
+          bctx.fillStyle = `rgb(${b},${b},${b})`;
+          bctx.fillRect(x, y, 2, 2);
+        }
+
+        // 顶部注塑合模唇线（横贯左右）
+        ctx.fillStyle = "#2b3038";
+        ctx.fillRect(14, 14, W - 28, 3);
         ctx.fillStyle = "#08090c";
-        ctx.fillRect(x, 18, 5, 32);
-      }
+        ctx.fillRect(14, 17, W - 28, 2);
+        bctx.fillStyle = "#e2e2e2";
+        bctx.fillRect(12, 13, W - 24, 3);
+        bctx.fillStyle = "#262626";
+        bctx.fillRect(12, 16, W - 24, 4);
 
-      ctx.fillStyle = "#ebe6dc";
-      ctx.beginPath();
-      ctx.roundRect(42, 74, W - 84, 184, 12);
-      ctx.fill();
+        // 左右两翼立体防滑竖纹凹槽（复刻图2两侧竖向注塑筋条）
+        const ribZones = [
+          [56, 138],
+          [W - 138, W - 56],
+        ];
+        ribZones.forEach(([startX, endX]) => {
+          for (let x = startX; x <= endX; x += 9) {
+            ctx.fillStyle = "#090b0e";
+            ctx.fillRect(x, 26, 3.5, 118);
+            ctx.fillStyle = "#262a32";
+            ctx.fillRect(x + 3.5, 26, 2.5, 118);
 
-      ctx.fillStyle = spec.accent;
-      ctx.fillRect(42, 74, W - 84, 34);
+            bctx.fillStyle = "#242424";
+            bctx.fillRect(x, 26, 4, 118);
+            bctx.fillStyle = "#d8d8d8";
+            bctx.fillRect(x + 4, 26, 4, 118);
+          }
+        });
 
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "700 18px ui-monospace, monospace";
-      ctx.fillText(`VHS C-90 · ${spec.code} ${spec.title}`, 60, 97);
+        // 左右上角双凹圆孔（复刻图2左右顶角小圆点）
+        for (const cx of [32, W - 32]) {
+          ctx.fillStyle = "#090a0d";
+          ctx.beginPath();
+          ctx.arc(cx, 56, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#2f343d";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, 56, 16, Math.PI * 0.9, Math.PI * 1.9);
+          ctx.stroke();
 
-      ctx.fillStyle = "#161b22";
-      ctx.beginPath();
-      ctx.roundRect(110, 126, W - 220, 92, 46);
-      ctx.fill();
+          bctx.fillStyle = "#303030";
+          bctx.beginPath();
+          bctx.arc(cx, 56, 16, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.strokeStyle = "#c8c8c8";
+          bctx.lineWidth = 2;
+          bctx.beginPath();
+          bctx.arc(cx, 56, 18, 0, Math.PI * 2);
+          bctx.stroke();
+        }
 
-      for (const rx of [165, W - 165]) {
-        ctx.strokeStyle = "#cbd5e1";
+        // 中央拱形茶色透明观察窗 + 内部辐条卷轴齿轮轮廓（正好位于弹出露出的区域内）
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(154, 48, W - 308, 128, [34, 34, 10, 10]);
+        ctx.fillStyle = "#26292f";
+        ctx.fill();
+        ctx.clip();
+
+        const winGrad = ctx.createLinearGradient(0, 48, 0, 176);
+        winGrad.addColorStop(0, "#1c1f24");
+        winGrad.addColorStop(0.55, "#32363e");
+        winGrad.addColorStop(1, "#181a1f");
+        ctx.fillStyle = winGrad;
+        ctx.fillRect(154, 48, W - 308, 128);
+
+        // 窗内可见白色/浅灰磁带卷轴齿盘（暗隐在茶色玻璃后）
+        const spoolCx = W / 2;
+        const spoolCy = 138;
+        ctx.strokeStyle = "rgba(180, 188, 198, 0.24)";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(spoolCx, spoolCy, 66, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(210, 218, 226, 0.18)";
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(rx, 172, 26, 0, Math.PI * 2);
+        ctx.arc(spoolCx, spoolCy, 42, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = "#e2e8f0";
+        for (let k = 0; k < 8; k += 1) {
+          const ang = (k * Math.PI) / 4 + 0.15;
+          ctx.strokeStyle = "rgba(150, 158, 168, 0.20)";
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(spoolCx + Math.cos(ang) * 20, spoolCy + Math.sin(ang) * 20);
+          ctx.lineTo(spoolCx + Math.cos(ang) * 62, spoolCy + Math.sin(ang) * 62);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 观察窗深凹包边高光框
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(rx, 172, 9, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.roundRect(154, 48, W - 308, 128, [34, 34, 10, 10]);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(153, 47, W - 306, 130, [35, 35, 11, 11]);
+        ctx.stroke();
+
+        bctx.fillStyle = "#1c1c1c";
+        bctx.beginPath();
+        bctx.roundRect(154, 48, W - 308, 128, [34, 34, 10, 10]);
+        bctx.fill();
+        bctx.strokeStyle = "#e8e8e8";
+        bctx.lineWidth = 4;
+        bctx.stroke();
       }
 
-      ctx.fillStyle = "#475569";
-      ctx.font = "600 15px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(spec.zhTitle, W / 2, 244);
+      const mapTex = new THREE.CanvasTexture(mapCanvas);
+      mapTex.colorSpace = THREE.SRGBColorSpace;
+      mapTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return tex;
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      return { mapTex, bumpTex };
+    }
+
+    const sleeveSurfaceMaps = createVhsSleeveSurfaceMaps();
+    const sharedCassetteShellMaps = createCassetteShellMaps();
+
+    function createCassetteShellTexture() {
+      return sharedCassetteShellMaps.mapTex;
     }
 
     function createPageEdgeTexture(verticalLines) {
@@ -1158,12 +1426,51 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return clone;
     }
 
-    // 4. 构建 16 盘大尺寸 Arc VHS 磁带
+    // 4. 构建 16 盘大尺寸 Arc VHS 3D 磁带（斜角倒角注塑内壳 + 哑光质感外纸盒）
     const TAPE_W = 1.48;
     const TAPE_H = 2.24;
-    const TAPE_D = 0.24;
+    const TAPE_D = 0.28;
 
-    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.88, TAPE_H * 0.56, TAPE_D * 0.62, 8, 8, 1);
+    function createBeveledCassetteGeometry(cw, ch, cd) {
+      const hw = cw / 2;
+      const hh = ch / 2;
+      const r = 0.045;
+      const shape = new THREE.Shape();
+      shape.moveTo(-hw + r, -hh);
+      shape.lineTo(hw - r, -hh);
+      shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+      shape.lineTo(hw, hh - r);
+      shape.quadraticCurveTo(hw, hh, hw - r, hh);
+      shape.lineTo(-hw + r, hh);
+      shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+      shape.lineTo(-hw, -hh + r);
+      shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: cd,
+        bevelEnabled: true,
+        bevelThickness: 0.022,
+        bevelSize: 0.02,
+        bevelSegments: 3,
+        curveSegments: 6,
+      });
+      geo.translate(0, 0, -cd / 2);
+
+      // 归一化 XY 平面 UV 至 [0..1] 让贴图精准对应倒角正表面
+      const posAttr = geo.attributes.position;
+      const uvAttr = geo.attributes.uv;
+      const padW = cw + 0.04;
+      const padH = ch + 0.044;
+      for (let k = 0; k < posAttr.count; k += 1) {
+        const vx = posAttr.getX(k);
+        const vy = posAttr.getY(k);
+        uvAttr.setXY(k, (vx + padW / 2) / padW, (vy + padH / 2) / padH);
+      }
+      uvAttr.needsUpdate = true;
+      return geo;
+    }
+
+    const cassetteBodyGeo = createBeveledCassetteGeometry(TAPE_W * 0.89, TAPE_H * 0.50, TAPE_D * 0.52);
     const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D, 10, 14, 1);
 
     const tapes = [];
@@ -1172,13 +1479,27 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     for (let i = 0; i < N; i += 1) {
       const spec = specs[i];
       const sleeveTex = createVhsSleeveTexture(spec, i);
-      const shellTex = createCassetteShellTexture(spec);
+      const shellTex = createCassetteShellTexture();
 
+      // 两侧倾斜纸脊：略提亮边缘卡纸灰，配合轮廓光凸显 3D 纸盒厚度
+      const spineColor = new THREE.Color(spec.spine).lerp(new THREE.Color(0x3a3f4a), 0.25);
       const spineMat = applyCrtLensShader(
         new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(spec.spine),
-          roughness: 0.45,
-          clearcoat: 0.55,
+          color: spineColor,
+          bumpMap: sleeveSurfaceMaps.bumpTex,
+          bumpScale: 0.014,
+          roughness: 0.68,
+          clearcoat: 0.16,
+          transparent: true,
+          opacity: 1,
+        }),
+      );
+
+      // 顶部插入口暗黑内腔面（使磁带看似真正从开口纸壳内抽出一截）
+      const topCavityMat = applyCrtLensShader(
+        new THREE.MeshStandardMaterial({
+          color: 0x050608,
+          roughness: 0.96,
           transparent: true,
           opacity: 1,
         }),
@@ -1187,21 +1508,24 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const sleeveFrontMat = applyCrtLensShader(
         new THREE.MeshPhysicalMaterial({
           map: sleeveTex,
+          bumpMap: sleeveSurfaceMaps.bumpTex,
+          bumpScale: 0.024,
+          roughnessMap: sleeveSurfaceMaps.roughTex,
           color: new THREE.Color(0xffffff),
-          roughness: 0.34,
-          metalness: 0.06,
-          clearcoat: 0.72,
-          clearcoatRoughness: 0.22,
+          roughness: 0.72,
+          metalness: 0.04,
+          clearcoat: 0.26,
+          clearcoatRoughness: 0.44,
           transparent: true,
           opacity: 1,
-          envMapIntensity: 0.85,
+          envMapIntensity: 0.68,
         }),
       );
 
       const sleeveMesh = new THREE.Mesh(sleeveGeo, [
         spineMat,
         spineMat,
-        spineMat,
+        topCavityMat,
         spineMat,
         sleeveFrontMat,
         spineMat,
@@ -1212,31 +1536,29 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const cassetteMat = applyCrtLensShader(
         new THREE.MeshPhysicalMaterial({
           map: shellTex,
+          bumpMap: sharedCassetteShellMaps.bumpTex,
+          bumpScale: 0.036,
           color: new THREE.Color(0xffffff),
-          roughness: 0.5,
-          metalness: 0.15,
-          clearcoat: 0.35,
+          roughness: 0.44,
+          metalness: 0.1,
+          clearcoat: 0.34,
+          clearcoatRoughness: 0.28,
           transparent: true,
           opacity: 1,
         }),
       );
       const cassetteSideMat = applyCrtLensShader(
-        new THREE.MeshStandardMaterial({
-          color: 0x101216,
-          roughness: 0.68,
+        new THREE.MeshPhysicalMaterial({
+          color: 0x16191e,
+          roughness: 0.42,
+          metalness: 0.08,
+          clearcoat: 0.35,
           transparent: true,
           opacity: 1,
         }),
       );
-      const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [
-        cassetteSideMat,
-        cassetteSideMat,
-        cassetteSideMat,
-        cassetteSideMat,
-        cassetteMat,
-        cassetteSideMat,
-      ]);
-      cassetteMesh.position.set(0, 0.22, -0.02);
+      const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [cassetteMat, cassetteSideMat]);
+      cassetteMesh.position.set(0, 0.50, -0.01);
 
       const group = new THREE.Group();
       group.add(cassetteMesh);
@@ -1251,6 +1573,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         sleeveTex,
         sleeveFrontMat,
         spineMat,
+        topCavityMat,
         cassetteMesh,
         cassetteMat,
         cassetteSideMat,
@@ -2041,19 +2364,20 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         // 原样复刻 Arc：拖拽/滚动旋转时黑磁带缩回盒内，松手正位后向上抽出一截！
         const targetPull = isCenterFocus && isSettled && readerState === "idle" ? 1 : 0;
         tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 8.5);
-        tape.cassetteMesh.position.y = 0.22 + tape.pullUp * 0.42;
+        tape.cassetteMesh.position.y = 0.46 + tape.pullUp * 0.28;
         tape.cassetteMesh.visible = tape.pullUp > 0.04;
 
         tape.group.position.set(arcX, arcY, arcZ);
-        tape.group.rotation.y = -theta * 0.62;
+        tape.group.rotation.y = -theta * 0.68;
         tape.group.rotation.z = -theta * 0.44;
 
-        const shade = isCenterFocus ? 1.0 : Math.max(0.28, 0.56 - (absDelta - 1) * 0.22);
+        const shade = isCenterFocus ? 1.0 : Math.max(0.32, 0.62 - (absDelta - 1) * 0.2);
         const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.55) / (visibleRange - 1.45));
         const openFade = 1 - shelfDim * 0.92;
         tape.sleeveFrontMat.color.setScalar(shade);
         tape.sleeveFrontMat.opacity = edgeFade * openFade;
         tape.spineMat.opacity = edgeFade * openFade;
+        tape.topCavityMat.opacity = edgeFade * openFade;
         tape.cassetteMat.opacity = edgeFade * openFade;
         tape.cassetteSideMat.opacity = edgeFade * openFade;
       }
@@ -2255,27 +2579,35 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     transform: skewX(-24deg);
   }
 
+  /* 3D 电视机弧形立体塑胶外框（全屏覆盖，中空弧窗呈现显像管玻璃） */
+  .vhs-tv-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    pointer-events: none;
+    display: block;
+  }
+
   .vhs-crt-bezel {
     position: absolute;
-    inset: 2.2vh 2.1vw;
+    inset: 3.4vh 2.8vw;
     z-index: 9;
     pointer-events: none;
     border-radius: 34px;
     background:
-      radial-gradient(ellipse at 50% 44%, rgba(255, 255, 255, 0.035) 0%, transparent 58%),
-      radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.56) 100%);
-    box-shadow:
-      0 0 0 40px #040507,
-      inset 0 0 48px rgba(0, 0, 0, 0.9),
-      inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      radial-gradient(ellipse at 50% 44%, rgba(255, 255, 255, 0.04) 0%, transparent 56%),
+      radial-gradient(ellipse at 50% 50%, transparent 64%, rgba(0, 0, 0, 0.62) 100%);
+    box-shadow: inset 0 0 56px rgba(0, 0, 0, 0.92);
   }
 
   /* 顶部 VCR OSD 栏 */
   .vhs-head {
     position: absolute;
-    top: calc(2.2vh + 20px);
-    left: calc(2.1vw + 24px);
-    right: calc(2.1vw + 68px);
+    top: calc(3.6vh + 16px);
+    left: calc(3.2vw + 18px);
+    right: calc(3.2vw + 58px);
     z-index: 7;
     display: flex;
     align-items: flex-start;
@@ -2430,7 +2762,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .vhs-caption {
     position: absolute;
     left: 50%;
-    bottom: calc(2.2vh + 54px);
+    bottom: calc(3.6vh + 56px);
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
@@ -2550,9 +2882,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
   .vhs-foot {
     position: absolute;
-    bottom: calc(2.2vh + 16px);
-    left: calc(2.1vw + 24px);
-    right: calc(2.1vw + 24px);
+    bottom: calc(3.6vh + 14px);
+    left: calc(3.2vw + 18px);
+    right: calc(3.2vw + 18px);
     z-index: 6;
     display: flex;
     align-items: center;
@@ -2684,14 +3016,14 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-crt-bezel {
-      inset: 1.2vh 1.6vw;
+      inset: 3.2vh 2.4vw;
       border-radius: 22px;
-      box-shadow: 0 0 0 24px #040507, inset 0 0 26px rgba(0, 0, 0, 0.88);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
     }
 
     .vhs-head {
-      top: calc(1.2vh + 14px);
-      left: calc(1.6vw + 14px);
+      top: calc(3.8vh + 8px);
+      left: calc(3.2vw + 12px);
       right: 54px;
       font-size: 10px;
     }
@@ -2714,11 +3046,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-tagline {
-      top: 11vh;
+      top: 12vh;
     }
 
     .vhs-caption {
-      bottom: 72px;
+      bottom: 86px;
     }
 
     .vhs-cap-summary {
@@ -2731,9 +3063,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-foot {
-      bottom: calc(1.2vh + 12px);
-      left: calc(1.6vw + 14px);
-      right: calc(1.6vw + 14px);
+      bottom: calc(3.8vh + 8px);
+      left: calc(3.2vw + 12px);
+      right: calc(3.2vw + 12px);
       font-size: 10px;
     }
 
