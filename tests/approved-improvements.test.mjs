@@ -339,7 +339,14 @@ test("homepage frosted 3D book wave blends forest cover with Three.js glass book
   assert.match(index, /type="importmap"/);
   assert.match(hero, /frostedBooksCanvas/);
   assert.match(hero, /createFrostedCoverTexture/);
-  assert.match(hero, /data-persona-panel/);
+  assert.match(hero, /openBookByIndex/);
+  assert.match(hero, /flipToSpread/);
+  assert.match(hero, /fbReaderBar/);
+  assert.doesNotMatch(hero, /id="fbNav"/);
+  assert.doesNotMatch(hero, /id="fbWordmark"/);
+  assert.doesNotMatch(hero, /id="fbLinkRow"/);
+  assert.doesNotMatch(hero, /id="fbHoverHint"/);
+  assert.doesNotMatch(hero, /data-persona-panel/);
   assert.match(books, /FROSTED_BOOKS/);
   for (const id of ["explorer", "builder", "creator", "mixologist"]) {
     assert.match(personas, new RegExp(`id:\\s*["']${id}["']`));
