@@ -10,7 +10,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   id="frostedBooksStage"
   class="fb-stage"
   data-reader-state="idle"
-  aria-label="Devin's Nest 磨砂玻璃 3D 书浪首页"
+  aria-label="Devin's Nest 绳串磨砂玻璃 3D 书浪首页"
 >
   <!-- 晨雾森林氛围融合层（保留上半部分透亮晨雾，仅在底部自然渐隐衔接 Bento） -->
   <div class="fb-forest-tint" aria-hidden="true"></div>
@@ -22,10 +22,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     </slot>
   </div>
 
-  <!-- Three.js 全屏透明 WebGL 画布：磨砂玻璃 3D 弧形书浪 + 书本取出与翻页 -->
+  <!-- Three.js 全屏透明 WebGL 画布：一根线串联的随风摇摆磨砂书 + 取下/翻页/挂回 -->
   <canvas id="frostedBooksCanvas" class="fb-canvas" aria-hidden="true"></canvas>
 
-  <!-- 仅在书本取出翻开后显示的极简底部阅读控制条 -->
+  <!-- 仅在书本从绳子上取下翻开后显示的极简底部阅读控制条 -->
   <div id="fbReaderBar" class="fb-reader-bar hidden" role="toolbar" aria-label="书本翻页控制">
     <button type="button" id="fbPrevPageBtn" class="fb-reader-btn" aria-label="上一页">
       ‹ 上一页
@@ -38,8 +38,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     <a id="fbReaderCta" href="/bloglist" class="fb-reader-cta">
       进入探索 →
     </a>
-    <button type="button" id="fbCloseBookBtn" class="fb-reader-btn fb-reader-close" aria-label="合上书本">
-      合上书本
+    <button type="button" id="fbCloseBookBtn" class="fb-reader-btn fb-reader-close" aria-label="返回合上并挂回绳子">
+      合上挂回
     </button>
   </div>
 </div>
@@ -69,7 +69,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const personaById = new Map(personasList.map((p) => [p.id, p]));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // 预加载角色插画用于书内第 2 折（P.03）绘制
     const avatarImageCache = new Map();
     const spreadTextureCache = new Map();
 
@@ -97,7 +96,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       );
     }
 
-    // Three.js 场景初始化
+    // Three.js 场景与正视微仰相机配置
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
       antialias: true,
@@ -113,19 +112,19 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.72;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.78;
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.35);
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.4);
     keyLight.position.set(-4, 6, 6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xbcd4ff, 1.35);
-    rimLight.position.set(6, 3.5, -3.5);
+    const rimLight = new THREE.DirectionalLight(0xbcd4ff, 1.45);
+    rimLight.position.set(5, 3, -3.5);
     scene.add(rimLight);
 
-    scene.add(new THREE.AmbientLight(0xdce6f2, 0.34));
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.36));
 
-    const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 
     function applyCameraLayout() {
       const w = rootEl.clientWidth || window.innerWidth;
@@ -134,13 +133,19 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.aspect = w / Math.max(1, h);
 
       if (w < h) {
-        camera.fov = 40;
-        camera.position.set(1.6, 1.75, 8.6);
-        camera.lookAt(-1.45, -0.78, -0.45);
+        // 移动端聚焦左下弧腹与核心书本，确保每本可触达且清晰
+        camera.fov = 38;
+        const targetSpanW = 4.65;
+        const camZ = targetSpanW / (2 * Math.tan(THREE.MathUtils.degToRad(19)) * camera.aspect);
+        camera.position.set(-0.55, 0.15, Math.max(9.2, camZ));
+        camera.lookAt(-0.55, -0.35, -0.1);
       } else {
-        camera.fov = 22;
-        camera.position.set(2.55, 1.92, 8.15);
-        camera.lookAt(-0.92, -0.34, -0.42);
+        // 桌面端自适应视口宽高比，让整根 8.4 单位挂绳与 16 本分散书完整舒展展示
+        camera.fov = 26;
+        const targetSpanW = 8.35;
+        const camZ = targetSpanW / (2 * Math.tan(THREE.MathUtils.degToRad(13)) * camera.aspect);
+        camera.position.set(0.0, 0.25, Math.max(9.6, camZ));
+        camera.lookAt(0.0, -0.32, -0.1);
       }
       camera.updateProjectionMatrix();
     }
@@ -177,22 +182,22 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       if (!ctx) return new THREE.CanvasTexture(c);
 
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, "rgba(26, 32, 38, 0.88)");
+      bgGrad.addColorStop(0, "rgba(28, 35, 42, 0.88)");
       bgGrad.addColorStop(0.55, "rgba(15, 19, 24, 0.84)");
       bgGrad.addColorStop(1, "rgba(10, 13, 18, 0.92)");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      const glow = ctx.createRadialGradient(W * 0.62, H * 0.42, 20, W * 0.62, H * 0.42, 280);
-      glow.addColorStop(0, `${spec.accent}36`);
-      glow.addColorStop(0.6, `${spec.accent}14`);
+      const glow = ctx.createRadialGradient(W * 0.56, H * 0.44, 20, W * 0.56, H * 0.44, 280);
+      glow.addColorStop(0, `${spec.accent}3c`);
+      glow.addColorStop(0.6, `${spec.accent}16`);
       glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
       const sheen = ctx.createLinearGradient(0, 0, W * 0.8, H * 0.5);
-      sheen.addColorStop(0, "rgba(255,255,255,0.16)");
-      sheen.addColorStop(0.45, "rgba(255,255,255,0.03)");
+      sheen.addColorStop(0, "rgba(255,255,255,0.18)");
+      sheen.addColorStop(0.45, "rgba(255,255,255,0.04)");
       sheen.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = sheen;
       ctx.fillRect(0, 0, W, H);
@@ -202,46 +207,53 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         ctx.fillRect((i * 73) % W, (i * 137) % H, 2, 2);
       }
 
-      ctx.strokeStyle = "rgba(255,255,255,0.3)";
+      ctx.strokeStyle = "rgba(255,255,255,0.34)";
       ctx.lineWidth = 3;
       ctx.strokeRect(18, 18, W - 36, H - 36);
 
-      ctx.fillStyle = `${spec.accent}24`;
+      // 顶部挂孔微环描边，呼应串绳挂件感
+      ctx.strokeStyle = "rgba(255,255,255,0.42)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(42, 46, 210, 42, 21);
+      ctx.arc(W * 0.5, 44, 11, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = `${spec.accent}28`;
+      ctx.beginPath();
+      ctx.roundRect(42, 74, 236, 44, 22);
       ctx.fill();
-      ctx.strokeStyle = `${spec.accent}66`;
+      ctx.strokeStyle = `${spec.accent}68`;
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
       ctx.fillStyle = spec.accent;
       ctx.font = "600 18px Inter, system-ui, sans-serif";
-      ctx.fillText(`${spec.code} · ${spec.tag}`, 60, 73);
+      ctx.fillText(`${spec.code} · ${spec.tag}`, 60, 102);
 
-      ctx.strokeStyle = `${spec.accent}44`;
+      ctx.strokeStyle = `${spec.accent}48`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(W * 0.54, H * 0.44, 128, 0, Math.PI * 2);
+      ctx.arc(W * 0.5, H * 0.46, 128, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.arc(W * 0.54, H * 0.44, 88, 0, Math.PI * 2);
-      ctx.stroke();
-
       ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.46, 84, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(42, H - 155);
-      ctx.lineTo(W - 42, H - 155);
+      ctx.moveTo(42, H - 158);
+      ctx.lineTo(W - 42, H - 158);
       ctx.stroke();
 
       ctx.fillStyle = "rgba(255,255,255,0.96)";
-      ctx.font = '400 50px "Libre Caslon Display", Georgia, serif';
+      ctx.font = '400 54px "Libre Caslon Display", Georgia, serif';
       ctx.fillText(spec.title, 42, H - 96);
 
-      ctx.fillStyle = "rgba(255,255,255,0.68)";
-      ctx.font = "500 22px Inter, -apple-system, sans-serif";
-      ctx.fillText(spec.zhTitle, 42, H - 56);
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = "500 24px Inter, -apple-system, sans-serif";
+      ctx.fillText(spec.zhTitle, 42, H - 54);
 
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -249,7 +261,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return tex;
     }
 
-    // 文本自动换行辅助函数（兼容中文逐字折行，避免标点符号独占行首）
     function wrapTextLines(ctx, text, maxWidth) {
       const lines = [];
       const noBreakStart = /^[。，、；：！？》」）】]/;
@@ -268,7 +279,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     function drawPaperBase(ctx, W, H, spec, side, pageLabel) {
-      // 柔和温润米白磨砂纸面
       const bg = ctx.createLinearGradient(side === "left" ? 0 : W, 0, side === "left" ? W : 0, H);
       bg.addColorStop(0, "#f5f1e8");
       bg.addColorStop(0.86, "#efeae0");
@@ -276,13 +286,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // 细微纸张肌理
       ctx.fillStyle = "rgba(30, 26, 20, 0.025)";
       for (let i = 0; i < 650; i += 1) {
         ctx.fillRect((i * 89) % W, (i * 149) % H, 2, 2);
       }
 
-      // 书脊阴影渐变
       const gutterX = side === "left" ? W - 46 : 0;
       const gutterGrad = ctx.createLinearGradient(gutterX, 0, gutterX + 46, 0);
       if (side === "left") {
@@ -295,7 +303,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.fillStyle = gutterGrad;
       ctx.fillRect(gutterX, 0, 46, H);
 
-      // 内框线与页眉
       ctx.strokeStyle = "rgba(24, 30, 38, 0.12)";
       ctx.lineWidth = 2;
       ctx.strokeRect(32, 34, W - 64, H - 68);
@@ -309,7 +316,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.fillText(pageLabel, W - 116, H - 56);
     }
 
-    // 为每本书生成 3 折（6 页）高精度 Canvas 贴图
     function getBookSpreads(bookIdx) {
       if (spreadTextureCache.has(bookIdx)) return spreadTextureCache.get(bookIdx);
 
@@ -331,7 +337,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         return { tex, canvas: c, ctx, drawFn };
       }
 
-      // 折 1 左页 (P.01)：书目序言与标题
       const s0Left = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "left", "P.01");
 
@@ -365,7 +370,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
           ctx.fillText(line, 56, 402 + idx * 38);
         });
 
-        // 装饰极简同心圆水印
         ctx.strokeStyle = `${spec.accent}88`;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -381,7 +385,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         ctx.fillText("在好奇中探索，在生活里记录……", 56, H - 56);
       });
 
-      // 折 1 右页 (P.02)：核心章节与内容索引
       const s0Right = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "right", "P.02");
 
@@ -421,7 +424,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         ctx.fillText("点击右页或「下一页」继续翻阅角色与频道 ›", 64, H - 108);
       });
 
-      // 折 2 左页 (P.03)：3D 潮玩角色插画页（仅在翻页后出现在书页内）
       const s1Left = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "left", "P.03");
 
@@ -433,7 +435,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         ctx.font = '400 54px "Libre Caslon Display", Georgia, serif';
         ctx.fillText(`${persona?.zh || ""} · ${persona?.en || ""}`, 56, 200);
 
-        // 中央柔光底托
         const glow = ctx.createRadialGradient(W * 0.48, H * 0.56, 20, W * 0.48, H * 0.56, 240);
         glow.addColorStop(0, `${spec.accent}44`);
         glow.addColorStop(1, "rgba(0,0,0,0)");
@@ -455,7 +456,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         });
       }
 
-      // 折 2 右页 (P.04)：角色设定与创作理念
       const s1Right = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "right", "P.04");
 
@@ -489,7 +489,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         });
       });
 
-      // 折 3 左页 (P.05)：关联书架索引
       const s2Left = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "left", "P.05");
 
@@ -518,7 +517,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         });
       });
 
-      // 折 3 右页 (P.06)：封底尾注与直达传送门
       const s2Right = makePageTex((ctx) => {
         drawPaperBase(ctx, W, H, spec, "right", "P.06");
 
@@ -532,7 +530,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
         ctx.fillStyle = "#334155";
         ctx.font = "500 24px Inter, -apple-system, sans-serif";
-        const ctaMsg = `点击下方「${persona?.ctaText || "进入探索 →"}」即可直达「${spec.zhTitle}」完整内容；或点击「合上书本」放回书浪。`;
+        const ctaMsg = `点击下方「${persona?.ctaText || "进入探索 →"}」即可直达「${spec.zhTitle}」完整内容；或点击「合上挂回」回到绳索上。`;
         const lines = wrapTextLines(ctx, ctaMsg, W - 128);
         lines.forEach((line, idx) => {
           ctx.fillText(line, 64, 324 + idx * 42);
@@ -560,7 +558,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return spreads;
     }
 
-    // 工具：翻转 BackSide 用的水平镜像纹理，保证纸张背面文字方向正确
     function makeBackTexture(tex) {
       if (!tex) return null;
       const clone = tex.clone();
@@ -570,10 +567,34 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return clone;
     }
 
-    // 1. 构建 16 本弧形磨砂玻璃书架
-    const BOOK_W = 1.04;
-    const BOOK_H = 1.54;
-    const BOOK_D = 0.22;
+    // 1. 定义向右下角深凹垂落、中间极度靠近左下角的三次贝塞尔挂绳曲线
+    const cordCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-4.55, 1.05, 0.15),
+      new THREE.Vector3(-3.35, -2.55, -0.2),
+      new THREE.Vector3(1.15, -1.25, -0.22),
+      new THREE.Vector3(4.55, -0.22, 0.2),
+    );
+
+    const CORD_SEGMENTS = 140;
+    const cordGeo = new THREE.TubeGeometry(cordCurve, CORD_SEGMENTS, 0.012, 6, false);
+    const cordBasePositions = Float32Array.from(cordGeo.attributes.position.array);
+    const cordUVs = cordGeo.attributes.uv;
+    const cordMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbe6f2,
+      emissive: 0x3b4d5e,
+      emissiveIntensity: 0.4,
+      metalness: 0.35,
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const cordMesh = new THREE.Mesh(cordGeo, cordMat);
+    scene.add(cordMesh);
+
+    // 2. 构建串在这根线上的 16 本随风摇摆磨砂书（疏密错落，露出一节节穿过的细线）
+    const HANG_BOOK_W = 0.42;
+    const HANG_BOOK_H = 0.63;
+    const HANG_BOOK_D = 0.095;
 
     const foreEdgeTex = createPageEdgeTexture(false);
     const topBottomTex = createPageEdgeTexture(true);
@@ -592,14 +613,43 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       envMapIntensity: 0.55,
     });
 
-    const bookGeo = new THREE.BoxGeometry(BOOK_W, BOOK_H, BOOK_D);
+    const hangBookGeo = new THREE.BoxGeometry(HANG_BOOK_W, HANG_BOOK_H, HANG_BOOK_D);
+    // 微型穿线金属挂环（固定在绳子挂点上，选中取下时挂环留在绳子上等待挂回）
+    const eyeletGeo = new THREE.TorusGeometry(0.024, 0.0055, 8, 18);
+    const eyeletMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.75,
+      roughness: 0.25,
+      transparent: true,
+      opacity: 0.85,
+    });
+
     const books = [];
     const meshesForRaycast = [];
     const N = specs.length;
 
+    // 统一将动态风吹位移函数抽出，确保绳子顶点与每个挂环在每帧完美同步
+    function getCordWindOffset(t, elapsedSec, targetVec) {
+      if (reducedMotion) {
+        targetVec.set(0, 0, 0);
+        return targetVec;
+      }
+      const env = Math.sin(Math.PI * Math.max(0, Math.min(1, t)));
+      const phase = elapsedSec * 1.15 - t * 4.4;
+      const dy = Math.sin(phase) * 0.068 * env + Math.sin(elapsedSec * 0.65 + t * 2.5) * 0.028 * env;
+      const dz = Math.cos(phase * 0.85) * 0.075 * env;
+      const dx = Math.sin(phase * 0.7) * 0.024 * env;
+      targetVec.set(dx, dy, dz);
+      return targetVec;
+    }
+
     for (let i = 0; i < N; i += 1) {
-      const spec = specs[i];
+      // 从左端内侧 (t=0.11) 到右端内侧 (t=0.92) 均匀串联，两端完整保留挂绳延伸出画外
+      const spec = specs[N - 1 - i];
       const u = i / Math.max(1, N - 1);
+      const t = 0.11 + 0.81 * u;
+      const baseAnchor = cordCurve.getPointAt(t);
+
       const coverTex = createFrostedCoverTexture(spec);
 
       const spineMat = new THREE.MeshPhysicalMaterial({
@@ -619,7 +669,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         clearcoat: 0.92,
         clearcoatRoughness: 0.16,
         transparent: true,
-        opacity: 0.93,
+        opacity: 0.94,
         envMapIntensity: 0.95,
       });
 
@@ -631,7 +681,20 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         envMapIntensity: 0.65,
       });
 
-      const mesh = new THREE.Mesh(bookGeo, [
+      // 挂环锚点组：严格锁定在绳子上跟随绳子波动
+      const anchorGroup = new THREE.Group();
+      anchorGroup.position.copy(baseAnchor);
+      scene.add(anchorGroup);
+
+      const eyeletMesh = new THREE.Mesh(eyeletGeo, eyeletMat);
+      eyeletMesh.rotation.y = Math.PI / 2;
+      anchorGroup.add(eyeletMesh);
+
+      // 摆动枢轴：以顶部穿孔为轴心随风摆动
+      const hangPivot = new THREE.Group();
+      anchorGroup.add(hangPivot);
+
+      const mesh = new THREE.Mesh(hangBookGeo, [
         foreEdgeMat,
         spineMat,
         topBottomMat,
@@ -639,42 +702,51 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         coverMat,
         backMat,
       ]);
+      // 书体向下悬挂，上缘微扣住金属挂环
+      mesh.position.set(0, -HANG_BOOK_H / 2 - 0.018, 0);
       mesh.userData.bookIndex = i;
       mesh.userData.spec = spec;
+      hangPivot.add(mesh);
       meshesForRaycast.push(mesh);
 
-      const startY = reducedMotion ? 0 : -3.4;
-      mesh.position.set(0, startY, 0);
-
-      // 从左上中段出发，顺滑向右下弧形垂落（最右首本完整留白不裁边）
-      const bx = 1.14 - 6.32 * u;
-      const by = -0.82 + 0.56 * Math.pow(u, 2.15);
-      const bz = 0.42 - 2.15 * u;
-
-      const group = new THREE.Group();
-      group.position.set(bx, by, bz);
-      group.rotation.y = 0.34 - 0.17 * u;
-      group.rotation.z = -0.02 + 0.045 * u;
-      group.add(mesh);
-      scene.add(group);
+      // 沿绳斜向轻微扭转，露出磨砂封面 + 立体侧脊
+      const baseRotY = -0.18 + 0.42 * u;
+      const baseRotZ = 0.06 * (0.5 - u);
+      hangPivot.rotation.set(0.03, baseRotY, baseRotZ);
 
       books.push({
         i,
+        t,
         spec,
-        group,
+        baseAnchor,
+        anchorGroup,
+        eyeletMesh,
+        hangPivot,
         mesh,
         coverTex,
         coverMat,
         spineMat,
         backMat,
-        y: startY,
-        vy: 0,
-        z: 0,
-        vz: 0,
+        baseRotY,
+        baseRotZ,
+        swingZ: 0,
+        swingVz: 0,
+        swingX: 0,
+        swingVx: 0,
+        hoverScale: 1,
+        hoverScaleV: 0,
       });
     }
 
-    // 2. 构建可取出 + 开盖 + 弯曲翻页的 3D 精装阅读书模型
+    // 3. 构建取出后打开翻页的独立 3D 精装阅读书（等比放大至舒适尺寸并位于前景 renderOrder = 20）
+    const READ_W = 1.04;
+    const READ_H = 1.54;
+    const READ_D = 0.22;
+    const COVER_THICK = 0.032;
+    const STACK_THICK = 0.08;
+    const PAGE_W = READ_W - 0.04;
+    const PAGE_H = READ_H - 0.06;
+
     const readerRoot = new THREE.Group();
     readerRoot.visible = false;
     scene.add(readerRoot);
@@ -682,13 +754,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const readerBookBody = new THREE.Group();
     readerRoot.add(readerBookBody);
 
-    const COVER_THICK = 0.032;
-    const STACK_THICK = 0.08;
-    const PAGE_W = BOOK_W - 0.04;
-    const PAGE_H = BOOK_H - 0.06;
-
-    // 书脊（位于 x = 0）
-    const readerSpineGeo = new THREE.BoxGeometry(0.05, BOOK_H, BOOK_D * 0.65);
+    const readerSpineGeo = new THREE.BoxGeometry(0.05, READ_H, READ_D * 0.65);
     const readerSpineMat = new THREE.MeshPhysicalMaterial({
       color: 0x1b242c,
       roughness: 0.35,
@@ -698,9 +764,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     readerSpine.position.set(0, 0, -0.01);
     readerBookBody.add(readerSpine);
 
-    // 封底板（pivot 在书脊 x = 0，向右延展至 +BOOK_W）
-    const backBoardGeo = new THREE.BoxGeometry(BOOK_W, BOOK_H, COVER_THICK);
-    backBoardGeo.translate(BOOK_W / 2, 0, -STACK_THICK - COVER_THICK / 2);
+    const backBoardGeo = new THREE.BoxGeometry(READ_W, READ_H, COVER_THICK);
+    backBoardGeo.translate(READ_W / 2, 0, -STACK_THICK - COVER_THICK / 2);
     const readerBackMat = new THREE.MeshPhysicalMaterial({
       color: 0x1b242c,
       roughness: 0.4,
@@ -709,7 +774,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const readerBackBoard = new THREE.Mesh(backBoardGeo, readerBackMat);
     readerBookBody.add(readerBackBoard);
 
-    // 右侧静态纸块
     const rightStackGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, STACK_THICK);
     rightStackGeo.translate(PAGE_W / 2 + 0.015, 0, -STACK_THICK / 2);
     const readerRightPageMat = new THREE.MeshStandardMaterial({
@@ -726,7 +790,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     ]);
     readerBookBody.add(rightStackMesh);
 
-    // 左侧打开后的静态页面（含左侧纸叠厚度 + 页面贴图，随开盖显现）
     const leftStackGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, 0.032);
     leftStackGeo.translate(-PAGE_W / 2 - 0.015, 0, -0.012);
     const readerLeftPageMat = new THREE.MeshStandardMaterial({
@@ -744,7 +807,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     leftStaticPageMesh.visible = false;
     readerBookBody.add(leftStaticPageMesh);
 
-    // 右侧用于点击射线检测的面（只作用于 open 状态）
     const rightHitPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(PAGE_W, PAGE_H).translate(PAGE_W / 2 + 0.015, 0, 0.02),
       new THREE.MeshBasicMaterial({ visible: false }),
@@ -756,13 +818,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     readerBookBody.add(rightHitPlane);
     readerBookBody.add(leftHitPlane);
 
-    // 铰接磨砂前封面组（围绕书脊 x = 0 旋转，完全掀开至 -183° 落在左页后方避免穿模）
     const frontCoverPivot = new THREE.Group();
     frontCoverPivot.position.set(0, 0, 0.002);
     readerBookBody.add(frontCoverPivot);
 
-    const frontBoardGeo = new THREE.BoxGeometry(BOOK_W, BOOK_H, COVER_THICK);
-    frontBoardGeo.translate(BOOK_W / 2, 0, COVER_THICK / 2);
+    const frontBoardGeo = new THREE.BoxGeometry(READ_W, READ_H, COVER_THICK);
+    frontBoardGeo.translate(READ_W / 2, 0, COVER_THICK / 2);
     const readerCoverMat = new THREE.MeshPhysicalMaterial({
       roughness: 0.26,
       metalness: 0.06,
@@ -790,7 +851,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       if (obj instanceof THREE.Mesh) obj.renderOrder = 20;
     });
 
-    // 动态弯曲翻页纸片池（支持多页连续/交互翻页，带真实圆柱弧度）
+    // 动态弯曲翻页纸片池
     const CURVE_SEGS = 18;
     const activeFlips = [];
 
@@ -798,7 +859,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const geoFront = new THREE.PlaneGeometry(PAGE_W, PAGE_H, CURVE_SEGS, 1);
       geoFront.translate(PAGE_W / 2 + 0.012, 0, 0);
       const basePos = Float32Array.from(geoFront.attributes.position.array);
-
       const geoBack = geoFront.clone();
 
       const matFront = new THREE.MeshStandardMaterial({
@@ -851,7 +911,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         const bx = base[i * 3];
         const by = base[i * 3 + 1];
         const t = Math.max(0, Math.min(1, bx / PAGE_W));
-        // 围绕书脊向左翻开 (-Y 旋转向 +Z 相机方向弓起)，外侧纸缘略滞后形成柔美弯曲
         const rawAngle = clamped * Math.PI * 0.99 - Math.sin(clamped * Math.PI) * 0.36 * t;
         const angle = Math.max(0, Math.min(Math.PI * 0.995, rawAngle));
         const arch = Math.sin(t * Math.PI) * Math.sin(clamped * Math.PI) * 0.065;
@@ -882,7 +941,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     }
 
-    // 阅读交互状态机：idle | opening | open | closing
+    // 4. 取下 -> 开盖翻页 -> 合上挂回的状态机
     let readerState = "idle";
     let activeBookIndex = -1;
     let currentSpread = 0;
@@ -892,17 +951,23 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     let isFlipping = false;
     let shelfDim = 0;
 
+    // 悬挂大小到阅读大小的比例起点（HANG_BOOK_W / READ_W ≈ 0.404）
+    const HANG_TO_READ_SCALE = HANG_BOOK_W / READ_W;
+
     const pullStartPos = new THREE.Vector3();
     const pullStartQuat = new THREE.Quaternion();
+    let pullStartScale = HANG_TO_READ_SCALE;
     const targetReadPos = new THREE.Vector3();
+    let targetReadScale = 1;
     const targetReadQuat = new THREE.Quaternion();
-    const tempVec = new THREE.Vector3();
+
+    const destReturnPos = new THREE.Vector3();
+    const destReturnQuat = new THREE.Quaternion();
     const tempForward = new THREE.Vector3();
     const tempUp = new THREE.Vector3();
-    const tiltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, 0));
+    const windVec = new THREE.Vector3();
+    const tiltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, 0, 0));
 
-    let pullStartScale = 1;
-    let targetReadScale = 1;
     function computeReadingPose() {
       const w = rootEl.clientWidth || window.innerWidth;
       const h = rootEl.clientHeight || window.innerHeight;
@@ -912,25 +977,24 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.getWorldDirection(tempForward);
       tempUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
 
-      // 保持阅读距离 strictly 位于所有书架书本之前 (dist <= 5.4)，再通过缩放适配视口大小，彻底避免穿模
-      const dist = w < h ? 5.2 : 5.35;
+      const dist = w < h ? 6.0 : 6.2;
       const visH = 2 * dist * Math.tan(halfFovRad);
       const visW = visH * aspect;
-      const openFullWidth = BOOK_W * 2.08;
-      const scaleByW = (visW * (w < h ? 0.86 : 0.50)) / openFullWidth;
-      const scaleByH = (visH * 0.62) / (BOOK_H * 1.08);
-      targetReadScale = Math.max(0.45, Math.min(0.92, Math.min(scaleByW, scaleByH)));
+      const openFullWidth = READ_W * 2.08;
+      const scaleByW = (visW * (w < h ? 0.86 : 0.48)) / openFullWidth;
+      const scaleByH = (visH * 0.60) / (READ_H * 1.08);
+      targetReadScale = Math.max(0.42, Math.min(0.92, Math.min(scaleByW, scaleByH)));
 
       targetReadPos
         .copy(camera.position)
         .addScaledVector(tempForward, dist)
-        .addScaledVector(tempUp, w < h ? -0.10 : 0.04);
+        .addScaledVector(tempUp, w < h ? -0.10 : 0.05);
       targetReadQuat.copy(camera.quaternion).multiply(tiltQuat);
     }
 
     function syncReaderBarUI() {
       if (!readerBarEl || activeBookIndex < 0) return;
-      const spec = specs[activeBookIndex];
+      const spec = specs[N - 1 - activeBookIndex];
       const persona = personaById.get(spec.personaId);
       if (indicatorEl) indicatorEl.textContent = `0${currentSpread + 1} / 03`;
       if (prevBtnEl) prevBtnEl.disabled = currentSpread <= 0 || isFlipping;
@@ -949,9 +1013,13 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     }
 
+    function getSourceDataIdx(bookArrIdx) {
+      return N - 1 - bookArrIdx;
+    }
+
     function applyStaticSpread(spreadIdx) {
       if (activeBookIndex < 0) return;
-      const spreads = getBookSpreads(activeBookIndex);
+      const spreads = getBookSpreads(getSourceDataIdx(activeBookIndex));
       const sp = spreads[spreadIdx];
       readerLeftPageMat.map = sp.left;
       readerLeftPageMat.needsUpdate = true;
@@ -963,7 +1031,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       if (readerState !== "idle" || index < 0 || index >= books.length) return;
       const book = books[index];
       const spec = book.spec;
-      const spreads = getBookSpreads(index);
+      const spreads = getBookSpreads(getSourceDataIdx(index));
 
       activeBookIndex = index;
       currentSpread = 0;
@@ -974,12 +1042,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       isFlipping = false;
       rootEl.setAttribute("data-reader-state", "opening");
 
-      // 将 3D 精装阅读书定位到刚点击的书本精确世界坐标，并隐藏书架中该书
       book.mesh.updateWorldMatrix(true, false);
       book.mesh.getWorldPosition(pullStartPos);
       book.mesh.getWorldQuaternion(pullStartQuat);
+      pullStartScale = HANG_TO_READ_SCALE * book.hoverScale;
 
-      // 调整书脊与封面尺寸偏置，使封闭时中心点完全贴合原书中心
       readerCoverMat.map = book.coverTex;
       readerCoverMat.needsUpdate = true;
       readerSpineMat.color.set(spec.spine);
@@ -991,10 +1058,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
       frontCoverPivot.rotation.y = 0;
       leftStaticPageMesh.visible = false;
-      readerBookBody.position.set(-BOOK_W / 2, 0, 0);
+      readerBookBody.position.set(-READ_W / 2, 0, 0);
       readerRoot.position.copy(pullStartPos);
       readerRoot.quaternion.copy(pullStartQuat);
-      readerRoot.scale.setScalar(1);
+      readerRoot.scale.setScalar(pullStartScale);
       readerRoot.visible = true;
       book.mesh.visible = false;
 
@@ -1025,7 +1092,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         return;
       }
 
-      const spreads = getBookSpreads(activeBookIndex);
+      const spreads = getBookSpreads(getSourceDataIdx(activeBookIndex));
       const goingForward = nextSpread > currentSpread;
 
       if (reducedMotion) {
@@ -1041,11 +1108,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       if (goingForward) {
         const curSp = spreads[currentSpread];
         const nextSp = spreads[nextSpread];
-        // 右侧底叠立即换成目标右页，由正在翻起的纸片遮盖
         readerRightPageMat.map = nextSp.right;
         readerRightPageMat.needsUpdate = true;
 
-        createFlipLeaf(curSp.right, nextSp.left, 0, 1, 0.56, () => {
+        createFlipLeaf(curSp.right, nextSp.left, 0, 1, 0.54, () => {
           currentSpread = nextSpread;
           applyStaticSpread(currentSpread);
           isFlipping = false;
@@ -1054,11 +1120,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       } else {
         const curSp = spreads[currentSpread];
         const prevSp = spreads[nextSpread];
-        // 左侧底叠立即换成目标左页，纸片从左向右翻回
         readerLeftPageMat.map = prevSp.left;
         readerLeftPageMat.needsUpdate = true;
 
-        createFlipLeaf(prevSp.right, curSp.left, 1, 0, 0.56, () => {
+        createFlipLeaf(prevSp.right, curSp.left, 1, 0, 0.54, () => {
           currentSpread = nextSpread;
           applyStaticSpread(currentSpread);
           isFlipping = false;
@@ -1091,13 +1156,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       pullStartScale = readerRoot.scale.x;
     }
 
-    // 3. 指针悬停与点击控制
-    let pointerX = 0;
-    let pointerY = 0;
-    let pointerInside = false;
-    let lastPointerMoveAt = performance.now();
+    // 5. 指针悬停微风扰动与点击交互
     let hoveredBookIndex = -1;
-    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
@@ -1123,6 +1183,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const nextIdx = hitMesh && typeof hitMesh.userData.bookIndex === "number" ? hitMesh.userData.bookIndex : -1;
 
       if (nextIdx !== hoveredBookIndex) {
+        if (nextIdx >= 0) {
+          // 鼠标拂过书本时给予一个轻柔的钟摆微风扰动
+          books[nextIdx].swingVz += 0.52 * (Math.random() > 0.5 ? 1 : -1);
+          books[nextIdx].swingVx += 0.35;
+        }
         hoveredBookIndex = nextIdx;
         rootEl.style.cursor = nextIdx >= 0 ? "pointer" : "";
       }
@@ -1131,10 +1196,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     window.addEventListener(
       "pointermove",
       (e) => {
-        pointerX = e.clientX;
-        pointerY = e.clientY;
-        pointerInside = true;
-        lastPointerMoveAt = performance.now();
         updateRaycastHover(e.clientX, e.clientY);
       },
       { passive: true },
@@ -1169,7 +1230,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
             flipToSpread(currentSpread - 1);
           }
         } else {
-          // 点击书外森林空白处合上并放回书架
           closeActiveBook();
         }
       }
@@ -1189,27 +1249,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     });
 
-    document.addEventListener("mouseleave", () => {
-      pointerInside = false;
-    });
-    window.addEventListener("blur", () => {
-      pointerInside = false;
-    });
-
-    // 4. 弹簧波浪 + 取出/开盖/弯曲翻页主循环
-    const projVec = new THREE.Vector3();
-    function projectBookPoint(book) {
-      projVec.set(0, 0.1, 0);
-      book.mesh.localToWorld(projVec);
-      projVec.project(camera);
-      const w = rootEl.clientWidth || window.innerWidth;
-      const h = rootEl.clientHeight || window.innerHeight;
-      return {
-        sx: (projVec.x * 0.5 + 0.5) * w,
-        sy: (-projVec.y * 0.5 + 0.5) * h,
-      };
-    }
-
     function easeOutCubic(x) {
       const t = Math.max(0, Math.min(1, x));
       return 1 - Math.pow(1 - t, 3);
@@ -1220,8 +1259,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
-    const K = 70;
-    const C = 12.5;
+    // 6. 随风摇摆绳索 + 吊挂钟摆弹簧 + 取下/挂回主渲染循环
     let lastFrameMs = performance.now();
     const startMs = lastFrameMs;
 
@@ -1237,98 +1275,101 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const dt = Math.min(rawDt, 0.05);
       const elapsed = (now - startMs) / 1000;
 
-      // 书架背景透明度随阅读状态温柔退让
+      // 阅读状态退隐度
       const targetDim = readerState === "open" || readerState === "opening" ? 1 : 0;
       shelfDim += (targetDim - shelfDim) * Math.min(1, dt * 6);
-      const baseOpacity = 0.92 - shelfDim * 0.56;
+      const baseOpacity = 0.94 - shelfDim * 0.60;
       foreEdgeMat.opacity = baseOpacity;
       topBottomMat.opacity = baseOpacity;
+      cordMat.opacity = 0.78 - shelfDim * 0.45;
+      eyeletMat.opacity = 0.85 - shelfDim * 0.45;
 
-      // 更新书架弹簧波浪
-      const w = rootEl.clientWidth || window.innerWidth;
-      const h = rootEl.clientHeight || window.innerHeight;
-      const s = Math.max(w, h) * 0.095;
-      const s2 = s * s;
-
-      let activePx = pointerX;
-      let activePy = pointerY;
-      let waveActive = pointerInside && readerState === "idle";
-
-      const idleForMs = now - lastPointerMoveAt;
-      if (readerState === "idle" && (isCoarsePointer || idleForMs > 4000)) {
-        const pTail = projectBookPoint(books[books.length - 2]);
-        const pFront = projectBookPoint(books[1]);
-        const u = (Math.sin(elapsed * 0.48) + 1) / 2;
-        activePx = pTail.sx + (pFront.sx - pTail.sx) * u;
-        activePy = pTail.sy + (pFront.sy - pTail.sy) * u;
-        waveActive = true;
+      // 实时逐顶点波动整根穿书细线（无内存分配）
+      if (!reducedMotion) {
+        const posAttr = cordGeo.attributes.position;
+        for (let vi = 0; vi < posAttr.count; vi += 1) {
+          const tCord = cordUVs.getX(vi);
+          getCordWindOffset(tCord, elapsed, windVec);
+          posAttr.setXYZ(
+            vi,
+            cordBasePositions[vi * 3] + windVec.x,
+            cordBasePositions[vi * 3 + 1] + windVec.y,
+            cordBasePositions[vi * 3 + 2] + windVec.z,
+          );
+        }
+        posAttr.needsUpdate = true;
       }
 
-      const subDt = dt / 4;
+      // 每本挂书跟随绳上锚点同步移动 + 钟摆微风摇摆弹簧
       for (let idx = 0; idx < books.length; idx += 1) {
         const book = books[idx];
         book.coverMat.opacity = baseOpacity + (idx === hoveredBookIndex ? 0.06 : 0);
         book.spineMat.opacity = baseOpacity;
         book.backMat.opacity = baseOpacity * 0.95;
 
-        const introReady = reducedMotion || elapsed > 0.18 + (books.length - book.i) * 0.04;
-        let targetY = -3.4;
-        let targetZ = 0;
+        getCordWindOffset(book.t, elapsed, windVec);
+        book.anchorGroup.position.set(
+          book.baseAnchor.x + windVec.x,
+          book.baseAnchor.y + windVec.y,
+          book.baseAnchor.z + windVec.z,
+        );
 
-        if (introReady) {
-          if (readerState !== "idle") {
-            // 阅读时书架温柔下沉退让一点
-            targetY = -0.35;
-            targetZ = -0.18;
-          } else {
-            let lift = 0;
-            if (waveActive && !reducedMotion) {
-              const { sx, sy } = projectBookPoint(book);
-              const dx = sx - activePx;
-              const dy = (sy - activePy) * 0.55;
-              lift = 0.72 * Math.exp(-(dx * dx + dy * dy) / s2);
-            }
-            targetY = lift;
-            targetZ = lift * 0.34;
-          }
-        }
+        // 连续自然阵风：Z 轴左右摆动 + X 轴前后轻晃 + Y 轴微微旋转
+        const isHovered = readerState === "idle" && idx === hoveredBookIndex;
+        const targetWindZ = reducedMotion
+          ? 0
+          : Math.sin(elapsed * 1.38 + book.i * 0.65) * 0.065 +
+            Math.sin(elapsed * 2.4 + book.i * 1.1) * 0.025;
+        const targetWindX = reducedMotion
+          ? 0
+          : 0.04 + Math.cos(elapsed * 1.15 + book.i * 0.8) * 0.055;
+        const breezeTwistY = reducedMotion
+          ? 0
+          : Math.sin(elapsed * 0.95 + book.i * 0.72) * 0.055;
 
-        for (let step = 0; step < 4; step += 1) {
-          book.vy += ((targetY - book.y) * K - book.vy * C) * subDt;
-          book.y += book.vy * subDt;
-          book.vz += ((targetZ - book.z) * K - book.vz * C) * subDt;
-          book.z += book.vz * subDt;
-        }
+        const targetHoverScale = isHovered ? 1.16 : 1;
+        const targetHoverRotY = isHovered ? 0 : book.baseRotY + breezeTwistY;
 
-        book.mesh.position.y = book.y;
-        book.mesh.position.z = book.z;
-        book.mesh.rotation.x = -book.vy * 0.012;
+        // 阻尼弹簧积分（模拟书本挂在细线上的真实摆动惯性）
+        book.swingVz += ((targetWindZ - book.swingZ) * 28 - book.swingVz * 3.8) * dt;
+        book.swingZ += book.swingVz * dt;
+        book.swingVx += ((targetWindX - book.swingX) * 26 - book.swingVx * 3.6) * dt;
+        book.swingX += book.swingVx * dt;
+        book.hoverScaleV += ((targetHoverScale - book.hoverScale) * 85 - book.hoverScaleV * 12) * dt;
+        book.hoverScale += book.hoverScaleV * dt;
+
+        book.hangPivot.rotation.z = book.baseRotZ + book.swingZ;
+        book.hangPivot.rotation.x = book.swingX;
+        book.hangPivot.rotation.y += (targetHoverRotY - book.hangPivot.rotation.y) * Math.min(1, dt * 7);
+        book.hangPivot.scale.setScalar(book.hoverScale);
       }
 
-      // 更新阅读书取出 / 开盖 / 翻页动画
+      // 从绳子上取下 -> 开盖翻页 -> 合上挂回动画状态更新
       if (readerState === "opening" && activeBookIndex >= 0) {
         stateClock += dt;
         computeReadingPose();
 
-        // 0.00 -> 0.56s: 书本从弧形书架中取出至中央并缩放到舒适阅读比例
-        const pullP = easeOutCubic(stateClock / 0.56);
+        // 0.00 -> 0.58s: 先微抬脱钩再滑向镜头前居中展开
+        const pullP = easeOutCubic(stateClock / 0.58);
         readerRoot.position.lerpVectors(pullStartPos, targetReadPos, pullP);
+        // 脱钩前段轻微向上抛物线跃出挂环
+        readerRoot.position.y += Math.sin(pullP * Math.PI) * 0.24;
         readerRoot.quaternion.slerpQuaternions(pullStartQuat, targetReadQuat, pullP);
-        readerRoot.scale.setScalar(1 + (targetReadScale - 1) * pullP);
+        readerRoot.scale.setScalar(pullStartScale + (targetReadScale - pullStartScale) * pullP);
 
-        // 0.42 -> 0.98s: 掀开磨砂玻璃前封面，同时书脊向正中心对齐
-        const openP = easeInOutCubic((stateClock - 0.42) / 0.56);
+        // 0.44 -> 1.00s: 掀开前封面
+        const openP = easeInOutCubic((stateClock - 0.44) / 0.56);
         frontCoverPivot.rotation.y = -Math.PI * 1.015 * openP;
-        readerBookBody.position.x = -BOOK_W / 2 + (BOOK_W / 2) * openP;
+        readerBookBody.position.x = -READ_W / 2 + (READ_W / 2) * openP;
         leftStaticPageMesh.visible = openP > 0.58;
 
-        // 0.78s & 0.96s: 自动触发两页连续翻页动作，展现真实翻书仪式感
-        const spreads = getBookSpreads(activeBookIndex);
-        if (stateClock >= 0.76 && !introFlip1Fired) {
+        // 0.78s & 0.96s: 自动翻两页展现书页翻转质感
+        const spreads = getBookSpreads(getSourceDataIdx(activeBookIndex));
+        if (stateClock >= 0.78 && !introFlip1Fired) {
           introFlip1Fired = true;
           createFlipLeaf(spreads[1].right, spreads[0].left, 0, 1, 0.46, null);
         }
-        if (stateClock >= 0.94 && !introFlip2Fired) {
+        if (stateClock >= 0.96 && !introFlip2Fired) {
           introFlip2Fired = true;
           createFlipLeaf(spreads[2].right, spreads[0].left, 0, 1, 0.48, () => {
             if (readerState === "opening") {
@@ -1340,7 +1381,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
           });
         }
       } else if (readerState === "open") {
-        // 细微呼吸漂浮与实时视口重居中
         computeReadingPose();
         readerRoot.position.lerp(targetReadPos, Math.min(1, dt * 8));
         readerRoot.quaternion.slerp(targetReadQuat, Math.min(1, dt * 8));
@@ -1349,24 +1389,31 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       } else if (readerState === "closing" && activeBookIndex >= 0) {
         stateClock += dt;
         const targetBook = books[activeBookIndex];
-        targetBook.group.updateWorldMatrix(true, false);
-        tempVec.copy(targetBook.group.position);
-        const destQuat = targetBook.group.quaternion;
+
+        // 实时跟踪正在随风晃动的绳上目标挂点坐标
+        targetBook.mesh.updateWorldMatrix(true, false);
+        targetBook.mesh.getWorldPosition(destReturnPos);
+        targetBook.mesh.getWorldQuaternion(destReturnQuat);
+        const destScale = HANG_TO_READ_SCALE;
 
         // 0.00 -> 0.36s: 合上封面
         const closeP = easeInOutCubic(1 - stateClock / 0.36);
         frontCoverPivot.rotation.y = -Math.PI * 1.015 * closeP;
-        readerBookBody.position.x = -BOOK_W / 2 + (BOOK_W / 2) * closeP;
+        readerBookBody.position.x = -READ_W / 2 + (READ_W / 2) * closeP;
         leftStaticPageMesh.visible = closeP > 0.58;
 
-        // 0.26 -> 0.78s: 平滑放回弧形书架对应位置并恢复 1:1 比例
-        const backP = easeInOutCubic((stateClock - 0.26) / 0.52);
-        readerRoot.position.lerpVectors(pullStartPos, tempVec, backP);
-        readerRoot.quaternion.slerpQuaternions(pullStartQuat, destQuat, backP);
-        readerRoot.scale.setScalar(pullStartScale + (1 - pullStartScale) * backP);
+        // 0.24 -> 0.82s: 从镜头前落回绳索，末尾微微上抬扣入挂环
+        const backP = easeInOutCubic((stateClock - 0.24) / 0.58);
+        readerRoot.position.lerpVectors(pullStartPos, destReturnPos, backP);
+        readerRoot.position.y += Math.sin(backP * Math.PI) * 0.16;
+        readerRoot.quaternion.slerpQuaternions(pullStartQuat, destReturnQuat, backP);
+        readerRoot.scale.setScalar(pullStartScale + (destScale - pullStartScale) * backP);
 
-        if (stateClock >= 0.8) {
+        if (stateClock >= 0.84) {
           targetBook.mesh.visible = true;
+          // 挂回瞬间触发真实的绳上轻晃余震
+          targetBook.swingVz += 0.65;
+          targetBook.swingVx += 0.32;
           readerRoot.visible = false;
           readerState = "idle";
           activeBookIndex = -1;
@@ -1374,7 +1421,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         }
       }
 
-      // 更新正在空中弯曲翻转的书页
+      // 空中弯曲书页动画
       for (let i = activeFlips.length - 1; i >= 0; i -= 1) {
         const leaf = activeFlips[i];
         leaf.elapsed += dt;
@@ -1430,7 +1477,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .fb-tagline {
     position: absolute;
     left: 50%;
-    top: 23vh;
+    top: 21vh;
     transform: translateX(-50%);
     z-index: 3;
     width: max-content;
@@ -1476,7 +1523,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     gap: 8px;
     padding: 7px 14px;
     border-radius: 9999px;
-    background: rgba(15, 20, 26, 0.72);
+    background: rgba(15, 20, 26, 0.74);
     backdrop-filter: blur(22px) saturate(165%);
     -webkit-backdrop-filter: blur(22px) saturate(165%);
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1556,8 +1603,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   }
 
   .fb-reader-close {
-    color: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.18);
   }
 
   @media (max-width: 760px) {
@@ -1566,7 +1613,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .fb-tagline {
-      top: 23vh;
+      top: 18vh;
     }
 
     .fb-tagline :global(.cover-tittle) {

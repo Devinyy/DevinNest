@@ -338,6 +338,7 @@ test("homepage frosted 3D book wave blends forest cover with Three.js glass book
   assert.match(index, /\/icons\/cover\.jpg/);
   assert.match(index, /type="importmap"/);
   assert.match(hero, /frostedBooksCanvas/);
+  assert.match(hero, /cordCurve/);
   assert.match(hero, /createFrostedCoverTexture/);
   assert.match(hero, /openBookByIndex/);
   assert.match(hero, /flipToSpread/);
