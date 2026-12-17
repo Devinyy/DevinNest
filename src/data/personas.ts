@@ -87,7 +87,7 @@ export const HERO_PERSONAS: PersonaItem[] = [
     badge: "Fragments & Playful Web",
     headline: "记录日常碎片，也保留一点玩心",
     desc: "代码与发布之外，用日常碎片留住相机里的光影与瞬间灵感，也在站点里藏了一点手写字与小游戏的温度。",
-    highlights: ["日常碎片时间轴", "摄影与生活片段", "404 弹球小游戏"],
+    highlights: ["日常碎片时间轴", "摄影与生活片段", "生活切片与随手记"],
     ctaText: "逛逛日常碎片 →",
     ctaHref: "/fragmentlist",
     secondaryText: "浏览生活切片 ↓",

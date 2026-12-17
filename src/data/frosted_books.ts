@@ -144,16 +144,6 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
   },
   {
     code: "14",
-    title: "404 Arcade",
-    zhTitle: "弹球彩蛋小游戏",
-    tag: "PLAYFUL",
-    accent: "#fbbf24",
-    spine: "#27231a",
-    href: "/404",
-    personaId: "creator",
-  },
-  {
-    code: "15",
     title: "Photography",
     zhTitle: "光影与构图笔记",
     tag: "VISUAL",
@@ -163,7 +153,7 @@ export const FROSTED_BOOKS: FrostedBookSpec[] = [
     personaId: "explorer",
   },
   {
-    code: "16",
+    code: "15",
     title: "GitHub",
     zhTitle: "@Devinyy 主页",
     tag: "CODE",
