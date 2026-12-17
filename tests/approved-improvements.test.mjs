@@ -343,6 +343,9 @@ test("homepage VHS cassette carousel blends forest cover with Three.js cassettes
   assert.match(hero, /vhsFoot/);
   assert.match(hero, /vhsBwToggle/);
   assert.match(hero, /vhsCrtBezel/);
+  assert.match(hero, /tape-dragging/);
+  assert.match(hero, /snapToNearestTape/);
+  assert.match(hero, /\[SCROLL\/DRAG\]/);
   assert.match(hero, /createVhsSleeveTexture/);
   assert.match(hero, /createCassetteShellTexture/);
   assert.match(hero, /flipToSpread/);

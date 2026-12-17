@@ -14,17 +14,17 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   data-reader-state="idle"
   aria-label="Devin's Nest Arc-style VHS 磁带交互首页"
 >
-  <!-- CRT 显示器内屏容器（随 B&W 开关切换单色显像管/彩色模式） -->
+  <!-- CRT 显示器内屏框（inset 形成真实电视外框比例，内部保留暗化晨雾森林实景） -->
   <div id="vhsCrtScreen" class="vhs-crt-screen">
-    <!-- 保留暗化晨雾森林背景，作为 CRT 玻璃内的深邃底幕 -->
+    <!-- 晨雾森林底幕暗化融合（随 B&W 开关同步黑白化） -->
     <div class="vhs-forest-tint" aria-hidden="true"></div>
 
-    <!-- Arc 标志性 CRT 扫描线、滚动干扰带与右上角玻璃斜光反射 -->
-    <div class="vhs-crt-scanlines" aria-hidden="true"></div>
+    <!-- 复刻 Arc CRT 显像管纹理层：RGB 像素竖纹 + 扫描横线 + 颗粒噪点 + 滚屏暗带 + 玻璃反光 -->
+    <div class="vhs-crt-layer" aria-hidden="true"></div>
     <div class="vhs-crt-roll" aria-hidden="true"></div>
     <div class="vhs-crt-reflection" aria-hidden="true"></div>
 
-    <!-- 顶部 VCR OSD 导航栏（完全复刻 arcmarumo.com 顶部布局） -->
+    <!-- 顶部 VCR OSD 三栏导航（完全复刻 arcmarumo.com） -->
     <header id="vhsHead" class="vhs-head">
       <div class="vhs-head-left">
         <a href="/" class="vhs-osd-link vhs-home-link" aria-label="首页">
@@ -56,7 +56,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       </nav>
     </header>
 
-    <!-- 站点主标语（位于顶部徽标下方，磁带展开时自动隐去） -->
+    <!-- 站点主标语（磁带翻页展开时自动隐去） -->
     <div id="vhsTagline" class="vhs-tagline">
       <slot name="headline">
         <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
@@ -66,15 +66,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     <!-- Three.js 3D 弧形 VHS 磁带转盘 + J-Card 小册子翻页 -->
     <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
 
-    <!-- Arc 风格纯等宽字母底栏字幕（无框轻量悬浮在主磁带正下方） -->
+    <!-- Arc 风格纯等宽字母底栏字幕（切盘时触发纵向 swap 换入动效） -->
     <section id="vhsCaptionBar" class="vhs-caption" aria-live="polite">
       <div class="vhs-caption-row">
         <button type="button" id="vhsPrevTapeBtn" class="vhs-cap-step" aria-label="上一盘磁带">[&lt;]</button>
-        <h2 id="vhsCaptionTitle" class="vhs-cap-title">EXPLORER</h2>
+        <h2 id="vhsCaptionTitle" class="vhs-cap-title vhs-swap-item">EXPLORER</h2>
         <button type="button" id="vhsNextTapeBtn" class="vhs-cap-step" aria-label="下一盘磁带">[&gt;]</button>
       </div>
-      <p id="vhsCaptionSummary" class="vhs-cap-summary">探索 · AI 与长文 — 在好奇中探索，在生活里记录</p>
-      <div class="vhs-cap-meta">
+      <p id="vhsCaptionSummary" class="vhs-cap-summary vhs-swap-item">探索 · AI 与长文 — 在好奇中探索，在生活里记录</p>
+      <div class="vhs-cap-meta vhs-swap-item">
         <span id="vhsCaptionTags">01 · BLOG ARCHIVE • AI &amp; TECH</span>
         <span class="vhs-cap-sep">•</span>
         <button type="button" id="vhsPlayBtn" class="vhs-cap-play">[PLAY TAPE ↗]</button>
@@ -99,7 +99,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       </button>
     </div>
 
-    <!-- 底部 VCR OSD 状态栏（完全复刻 arcmarumo.com 底栏四栏） -->
+    <!-- 底部四栏 VCR OSD 状态栏（完全复刻 arcmarumo.com） -->
     <footer id="vhsFoot" class="vhs-foot">
       <div class="vhs-foot-left">
         <span id="vhsClock" class="vhs-osd-text">--:-- CST</span>
@@ -121,13 +121,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         </a>
       </div>
     </footer>
+
+    <!-- 内屏圆角玻璃内阴影罩 -->
+    <div id="vhsCrtBezel" class="vhs-crt-bezel" aria-hidden="true"></div>
   </div>
 
-  <!-- Arc CRT 黑曜石圆角边框罩 -->
-  <div id="vhsCrtBezel" class="vhs-crt-bezel" aria-hidden="true"></div>
-
-  <!-- 悬浮在鼠标旁边的 Arc 等宽标签 [PLAY TAPE] / [SELECT] -->
-  <div id="vhsCursorBadge" class="vhs-cursor-badge hidden" aria-hidden="true">[PLAY TAPE]</div>
+  <!-- Arc 原版裸文字跟随光标提示（无框、mix-blend-mode: exclusion）：磁带上 [PLAY TAPE] / 空处 [SCROLL/DRAG] -->
+  <p id="vhsCursorBadge" class="vhs-cursor-badge" aria-hidden="true">
+    <span id="vhsCursorText">[SCROLL/DRAG]</span>
+  </p>
 </div>
 
 <script id="vhs-tapes-data" type="application/json" is:inline set:html={tapesJson}></script>
@@ -140,8 +142,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   const dataEl = document.getElementById("vhs-tapes-data");
   const personasDataEl = document.getElementById("vhs-personas-data");
   const rootEl = document.getElementById("vhsTapesStage");
+  const crtScreenEl = document.getElementById("vhsCrtScreen");
   const canvasEl = document.getElementById("vhsTapesCanvas");
   const cursorBadgeEl = document.getElementById("vhsCursorBadge");
+  const cursorTextEl = document.getElementById("vhsCursorText");
   const timecodeEl = document.getElementById("vhsTimecode");
   const clockEl = document.getElementById("vhsClock");
   const bwToggleBtn = document.getElementById("vhsBwToggle");
@@ -162,14 +166,15 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   const readerCtaEl = document.getElementById("vhsReaderCta");
   const closeBookBtn = document.getElementById("vhsCloseBookBtn");
 
-  if (dataEl && personasDataEl && rootEl && canvasEl) {
+  if (dataEl && personasDataEl && rootEl && crtScreenEl && canvasEl) {
     const specs = JSON.parse(dataEl.textContent || "[]");
     const personasList = JSON.parse(personasDataEl.textContent || "[]");
     const personaById = new Map(personasList.map((p) => [p.id, p]));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const N = specs.length;
 
-    // HUD 时钟 & 播放时间码 & B&W 开关（完全还原 Arc OSD 交互）
+    // 1. HUD 时钟 / 播放计时 / 系统来源 / B&W 开关
     const sessionStartMs = Date.now();
     function updateHudClock() {
       const elapsedSec = Math.floor((Date.now() - sessionStartMs) / 1000);
@@ -220,7 +225,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return entry;
     }
 
-    // 1. Three.js 场景与相机初始化（匹配 Arc 大画幅弧形视角）
+    // 2. Three.js 场景初始化
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
       antialias: true,
@@ -249,28 +254,29 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     scene.add(new THREE.AmbientLight(0xdce6f2, 0.24));
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+    let baseCamZ = 7.8;
 
     function applyCameraLayout() {
-      const w = rootEl.clientWidth || window.innerWidth;
-      const h = rootEl.clientHeight || window.innerHeight;
+      const w = crtScreenEl.clientWidth || window.innerWidth;
+      const h = crtScreenEl.clientHeight || window.innerHeight;
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(1, h);
 
       if (w < h) {
         camera.fov = 39;
-        camera.position.set(0, 0.12, 7.6);
-        camera.lookAt(0, -0.02, 0);
+        baseCamZ = 7.6;
       } else {
         camera.fov = 28;
-        camera.position.set(0, 0.18, 7.8);
-        camera.lookAt(0, -0.02, 0);
+        baseCamZ = 7.8;
       }
+      camera.position.set(0, 0.16, baseCamZ);
+      camera.lookAt(0, -0.02, 0);
       camera.updateProjectionMatrix();
     }
     applyCameraLayout();
     window.addEventListener("resize", applyCameraLayout);
 
-    // 2. 高还原度 Arcmarumo VHS 纸套贴图（做旧白擦边、大号压缩衬线字体、VHS 与地球标志）
+    // 3. VHS 纸套贴图 & 黑胶磁带壳贴图
     function createVhsSleeveTexture(spec) {
       const W = 600;
       const H = 900;
@@ -280,11 +286,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const ctx = c.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(c);
 
-      // 深黑复古卡纸底色
       ctx.fillStyle = "#0e1013";
       ctx.fillRect(0, 0, W, H);
 
-      // 微弱主题渐变底光
       const bandGrad = ctx.createLinearGradient(0, H * 0.22, W, H * 0.72);
       bandGrad.addColorStop(0, "rgba(0,0,0,0)");
       bandGrad.addColorStop(0.5, `${spec.accent}24`);
@@ -292,13 +296,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.fillStyle = bandGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 纸套做旧划痕颗粒
       ctx.fillStyle = "rgba(255,255,255,0.032)";
       for (let i = 0; i < 1600; i += 1) {
         ctx.fillRect((i * 83) % W, (i * 157) % H, 2, 2);
       }
 
-      // 外框内细线与折痕擦伤（还原 Arc VHS 做旧边缘）
       ctx.strokeStyle = `${spec.accent}66`;
       ctx.lineWidth = 2;
       ctx.strokeRect(20, 20, W - 40, H - 40);
@@ -312,13 +314,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         else ctx.fillRect(W - 6, (i * 79) % (H - 30) + 15, 4, 8 + (i % 18));
       }
 
-      // 顶部 Home Video 印记
       ctx.fillStyle = spec.accent;
       ctx.font = 'italic 400 22px "Libre Caslon Display", Georgia, serif';
       ctx.textAlign = "center";
       ctx.fillText("Home Video", W / 2, 62);
 
-      // 中间取景框 + 编号徽记
       ctx.fillStyle = "#151920";
       ctx.fillRect(46, 86, W - 92, 340);
       ctx.strokeStyle = `${spec.accent}88`;
@@ -348,7 +348,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.font = "700 22px ui-monospace, Menlo, monospace";
       ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 8);
 
-      // 大号凝聚衬线主标题（仿 Arc 纵向拉伸大字效果）
       const words = spec.title.toUpperCase().split(/\s+/);
       ctx.save();
       ctx.fillStyle = spec.accent;
@@ -368,7 +367,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       ctx.font = "500 24px Inter, -apple-system, sans-serif";
       ctx.fillText(spec.zhTitle, W / 2, 706);
 
-      // 底部左 VHS 标 / 中年份 / 右线框地球（完全还原 Arc）
       ctx.textAlign = "left";
       ctx.strokeStyle = spec.accent;
       ctx.lineWidth = 2.5;
@@ -412,11 +410,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const ctx = c.getContext("2d");
       if (!ctx) return new THREE.CanvasTexture(c);
 
-      // 哑光黑塑料磁带外壳
       ctx.fillStyle = "#101216";
       ctx.fillRect(0, 0, W, H);
 
-      // 顶部抓握防滑纹理（Arc 居中突出磁带头标配特征）
       ctx.fillStyle = "#1b1f26";
       ctx.fillRect(24, 12, W - 48, 44);
       for (let x = 44; x < W - 44; x += 13) {
@@ -424,7 +420,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         ctx.fillRect(x, 18, 5, 32);
       }
 
-      // 中央磁带标签与双卷轴视窗
       ctx.fillStyle = "#ebe6dc";
       ctx.beginPath();
       ctx.roundRect(42, 74, W - 84, 184, 12);
@@ -791,7 +786,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return clone;
     }
 
-    // 3. 构建 16 盘大尺寸 Arc VHS 磁带（实心不透内衬 + 居中盒顶抽出黑卡带）
+    // 4. 构建 16 盘大尺寸 Arc VHS 磁带
     const TAPE_W = 1.48;
     const TAPE_H = 2.24;
     const TAPE_D = 0.24;
@@ -815,7 +810,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         opacity: 1,
       });
 
-      // 不透明纸套封面贴图（用颜色亮度配合两侧渐暗，彻底避免内藏黑磁带透出重影）
       const sleeveFrontMat = new THREE.MeshPhysicalMaterial({
         map: sleeveTex,
         color: new THREE.Color(0xffffff),
@@ -862,7 +856,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         cassetteMat,
         cassetteSideMat,
       ]);
-      cassetteMesh.position.set(0, 0.24, -0.02);
+      cassetteMesh.position.set(0, 0.22, -0.02);
 
       const group = new THREE.Group();
       group.add(cassetteMesh);
@@ -881,11 +875,10 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         cassetteMat,
         cassetteSideMat,
         pullUp: i === 0 ? 1 : 0,
-        hoverLift: 0,
       });
     }
 
-    // 4. 构建方案 A 的 J-Card 内页小册子 3D 翻页主体
+    // 5. 构建方案 A 的 J-Card 内页小册子 3D 翻页主体
     const READ_W = 1.04;
     const READ_H = 1.54;
     const READ_D = 0.22;
@@ -1063,9 +1056,33 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     }
 
-    // 5. Arc 扇盘交互与 J-Card 翻页状态机
+    // 6. 原样复刻 Arc 物理引擎：连续自由坐标 + 拖拽惯性回弹吸合 + 滚轮切盘 + J-Card
+    let continuousPos = 0; // 当前目标浮点轨道位置（拖拽实时推进 / 滚轮递增 / 松手吸合整格）
+    let carouselPos = 0; // 实际平滑渲染浮点轨道位置
     let activeTapeIndex = 0;
-    let carouselPos = 0;
+
+    let isDragging = false;
+    let dragPointerId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartPos = 0;
+    let dragLastX = 0;
+    let dragLastTime = 0;
+    let dragVelocity = 0;
+    let dragMaxDist = 0;
+    let suppressNextClick = false;
+    let isScrollingCarousel = false;
+    let scrollSettleTimer = null;
+
+    let ptrNdcX = 0;
+    let ptrNdcY = 0;
+    let curBadgeX = -999;
+    let curBadgeY = -999;
+    let targetBadgeX = -999;
+    let targetBadgeY = -999;
+    let pointerInsideStage = false;
+    let lastCursorLabel = "[SCROLL/DRAG]";
+
     let readerState = "idle"; // idle | opening | open | closing
     let activeOpenIndex = -1;
     let currentSpread = 0;
@@ -1088,33 +1105,64 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     const destReturnQuat = new THREE.Quaternion();
     const tiltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, 0, 0));
 
-    function updateCaptionUI() {
+    function wrapIndex(idx) {
+      return ((idx % N) + N) % N;
+    }
+
+    function applyCaptionSwap(nextIndex) {
+      const wrapped = wrapIndex(nextIndex);
+      if (wrapped === activeTapeIndex && captionTitleEl?.textContent === specs[wrapped].title.toUpperCase()) return;
+      activeTapeIndex = wrapped;
+
       const spec = specs[activeTapeIndex];
       const persona = spec ? personaById.get(spec.personaId) : null;
-      if (!spec) return;
-      if (captionTitleEl) captionTitleEl.textContent = spec.title.toUpperCase();
-      if (captionSummaryEl) {
-        captionSummaryEl.textContent = `${spec.zhTitle} · ${persona?.headline || ""}`;
-      }
-      if (captionTagsEl) {
-        captionTagsEl.textContent = `${spec.code} // ${spec.tag} • ${persona?.badge?.toUpperCase() || "ARCHIVE"}`;
-      }
-    }
-    updateCaptionUI();
+      if (!spec || !captionBarEl) return;
 
-    function selectTape(nextIndex) {
+      // 复刻 Arc .swap-out -> .swap-i 错帧换入动效
+      captionBarEl.classList.remove("is-swapping-in");
+      captionBarEl.classList.add("is-swapping-out");
+      setTimeout(() => {
+        if (captionTitleEl) captionTitleEl.textContent = spec.title.toUpperCase();
+        if (captionSummaryEl) captionSummaryEl.textContent = `${spec.zhTitle} · ${persona?.headline || ""}`;
+        if (captionTagsEl) {
+          captionTagsEl.textContent = `${spec.code} // ${spec.tag} • ${persona?.badge?.toUpperCase() || "ARCHIVE"}`;
+        }
+        captionBarEl.classList.remove("is-swapping-out");
+        void captionBarEl.offsetWidth;
+        captionBarEl.classList.add("is-swapping-in");
+      }, reducedMotion ? 0 : 120);
+    }
+
+    function setTargetPosition(nextPos) {
+      continuousPos = nextPos;
+      const nearest = wrapIndex(Math.round(nextPos));
+      if (nearest !== activeTapeIndex) applyCaptionSwap(nearest);
+    }
+
+    function snapToNearestTape(withMomentum = false) {
+      const targetFloat = withMomentum ? continuousPos - dragVelocity * 0.16 : continuousPos;
+      const snapped = Math.round(targetFloat);
+      dragVelocity = 0;
+      setTargetPosition(snapped);
+    }
+
+    function selectTapeByStep(delta) {
       if (readerState !== "idle") return;
-      activeTapeIndex = ((nextIndex % N) + N) % N;
-      updateCaptionUI();
+      setTargetPosition(Math.round(continuousPos) + delta);
     }
 
-    function stepCarousel(delta) {
-      selectTape(activeTapeIndex + delta);
+    function selectTapeExact(index) {
+      if (readerState !== "idle") return;
+      const curIdx = wrapIndex(Math.round(continuousPos));
+      let d = (index - curIdx) % N;
+      if (d > N / 2) d -= N;
+      if (d < -N / 2) d += N;
+      setTargetPosition(Math.round(continuousPos) + d);
     }
 
     function computeReadingPose() {
-      const w = rootEl.clientWidth || window.innerWidth;
-      const h = rootEl.clientHeight || window.innerHeight;
+      const w = crtScreenEl.clientWidth || window.innerWidth;
+      const h = crtScreenEl.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
       const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5);
 
@@ -1181,7 +1229,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       introFlip2Fired = false;
       isFlipping = false;
       rootEl.setAttribute("data-reader-state", "opening");
-      cursorBadgeEl?.classList.add("hidden");
+      rootEl.classList.remove("tape-over", "tape-dragging");
+      cursorBadgeEl?.classList.remove("is-on");
       captionBarEl?.classList.add("is-hidden");
 
       tape.sleeveMesh.updateWorldMatrix(true, false);
@@ -1297,26 +1346,46 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       pullStartScale = readerRoot.scale.x;
     }
 
-    // 6. Arc 光标提示 [PLAY TAPE] / [SELECT] + 滚轮与点击交互
+    // 7. 原样复刻鼠标拖拽旋转 + 滚轮切盘 + [PLAY TAPE] / [SCROLL/DRAG] 光标
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
+
+    function setCursorLabel(nextText) {
+      if (!cursorTextEl || nextText === lastCursorLabel) return;
+      lastCursorLabel = nextText;
+      cursorBadgeEl?.classList.add("is-swapping");
+      setTimeout(() => {
+        if (cursorTextEl) cursorTextEl.textContent = nextText;
+        cursorBadgeEl?.classList.remove("is-swapping");
+      }, 65);
+    }
 
     function updateRaycastHover(clientX, clientY) {
       const rect = canvasEl.getBoundingClientRect();
       ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      ptrNdcX = Math.max(-1, Math.min(1, ndc.x));
+      ptrNdcY = Math.max(-1, Math.min(1, ndc.y));
+
+      targetBadgeX = clientX;
+      targetBadgeY = clientY;
+      if (curBadgeX < -500) {
+        curBadgeX = clientX;
+        curBadgeY = clientY;
+      }
+
       raycaster.setFromCamera(ndc, camera);
 
       if (readerState === "open") {
         const pageHits = raycaster.intersectObjects([rightHitPlane, leftHitPlane], false);
-        rootEl.style.cursor = pageHits.length > 0 ? "pointer" : "";
-        cursorBadgeEl?.classList.add("hidden");
+        rootEl.classList.toggle("tape-over", pageHits.length > 0);
+        cursorBadgeEl?.classList.remove("is-on");
         return;
       }
 
       if (readerState !== "idle") {
-        rootEl.style.cursor = "";
-        cursorBadgeEl?.classList.add("hidden");
+        rootEl.classList.remove("tape-over");
+        cursorBadgeEl?.classList.remove("is-on");
         return;
       }
 
@@ -1324,34 +1393,103 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const hitMesh = hits.length > 0 ? hits[0].object : null;
       hoveredTapeIndex = hitMesh && typeof hitMesh.userData.tapeIndex === "number" ? hitMesh.userData.tapeIndex : -1;
 
+      if (!isCoarsePointer && pointerInsideStage) {
+        cursorBadgeEl?.classList.add("is-on");
+      }
+
       if (hoveredTapeIndex >= 0) {
-        rootEl.style.cursor = "pointer";
-        if (cursorBadgeEl) {
-          cursorBadgeEl.textContent = hoveredTapeIndex === activeTapeIndex ? "[PLAY TAPE]" : "[SELECT]";
-          cursorBadgeEl.style.left = `${clientX + 16}px`;
-          cursorBadgeEl.style.top = `${clientY - 12}px`;
-          cursorBadgeEl.classList.remove("hidden");
-        }
+        rootEl.classList.add("tape-over");
+        setCursorLabel("[PLAY TAPE]");
       } else {
-        rootEl.style.cursor = "";
-        cursorBadgeEl?.classList.add("hidden");
+        rootEl.classList.remove("tape-over");
+        setCursorLabel("[SCROLL/DRAG]");
       }
     }
+
+    rootEl.addEventListener("pointerdown", (e) => {
+      if (readerState !== "idle" || e.button !== 0) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest("a, button")) return;
+
+      isDragging = true;
+      dragPointerId = e.pointerId;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragLastX = e.clientX;
+      dragLastTime = performance.now();
+      dragStartPos = continuousPos;
+      dragVelocity = 0;
+      dragMaxDist = 0;
+      suppressNextClick = false;
+      rootEl.classList.add("tape-dragging");
+      try {
+        rootEl.setPointerCapture(e.pointerId);
+      } catch {}
+    });
 
     window.addEventListener(
       "pointermove",
       (e) => {
+        const rect = rootEl.getBoundingClientRect();
+        pointerInsideStage =
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom;
+
+        if (isDragging && e.pointerId === dragPointerId) {
+          const w = crtScreenEl.clientWidth || window.innerWidth;
+          const dxFromStart = e.clientX - dragStartX;
+          const dyFromStart = e.clientY - dragStartY;
+          dragMaxDist = Math.max(dragMaxDist, Math.hypot(dxFromStart, dyFromStart));
+
+          const now = performance.now();
+          const dtMs = Math.max(8, now - dragLastTime);
+          const stepSensitivity = w < 760 ? 180 : 280;
+          const nextPos = dragStartPos - dxFromStart / stepSensitivity;
+          dragVelocity = ((e.clientX - dragLastX) / stepSensitivity) * (1000 / dtMs);
+          dragLastX = e.clientX;
+          dragLastTime = now;
+
+          setTargetPosition(nextPos);
+        }
+
         updateRaycastHover(e.clientX, e.clientY);
       },
       { passive: true },
     );
 
+    function endDrag(e) {
+      if (!isDragging || (e && dragPointerId !== null && e.pointerId !== dragPointerId)) return;
+      isDragging = false;
+      rootEl.classList.remove("tape-dragging");
+      if (dragMaxDist > 6) {
+        suppressNextClick = true;
+      }
+      snapToNearestTape(dragMaxDist > 12);
+      if (dragPointerId !== null) {
+        try {
+          rootEl.releasePointerCapture(dragPointerId);
+        } catch {}
+        dragPointerId = null;
+      }
+    }
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
     rootEl.addEventListener("mouseleave", () => {
+      pointerInsideStage = false;
       hoveredTapeIndex = -1;
-      cursorBadgeEl?.classList.add("hidden");
+      rootEl.classList.remove("tape-over");
+      cursorBadgeEl?.classList.remove("is-on");
     });
 
     rootEl.addEventListener("click", (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (!target) return;
       if (target.closest("a, button")) return;
@@ -1366,8 +1504,9 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         if (hits.length > 0) {
           const idx = hits[0].object?.userData?.tapeIndex;
           if (typeof idx === "number") {
-            if (idx === activeTapeIndex) openActiveTape(idx);
-            else selectTape(idx);
+            const centerIdx = wrapIndex(Math.round(continuousPos));
+            if (idx === centerIdx) openActiveTape(idx);
+            else selectTapeExact(idx);
           }
         }
         return;
@@ -1385,54 +1524,30 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       }
     });
 
-    // 触控左右滑 + 横向/Shift 滚轮切盘（保留页面向下滚至博客 Bento 能力）
-    let touchStartX = 0;
-    let touchStartY = 0;
-    rootEl.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length === 1) {
-          touchStartX = e.touches[0].clientX;
-          touchStartY = e.touches[0].clientY;
-        }
-      },
-      { passive: true },
-    );
-    rootEl.addEventListener(
-      "touchend",
-      (e) => {
-        if (readerState !== "idle" || e.changedTouches.length !== 1) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          stepCarousel(dx < 0 ? 1 : -1);
-        }
-      },
-      { passive: true },
-    );
-
-    let wheelCooldownAt = 0;
+    // 原样复刻垂直/水平滚轮在首屏旋转磁带盘（向下进入下方博客可使用底部下滑箭头或页面滚动条）
     rootEl.addEventListener(
       "wheel",
       (e) => {
-        if (readerState !== "idle") return;
-        const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
-        if (!horiz) return;
+        if (readerState !== "idle" || window.scrollY > 8) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 1) return;
         e.preventDefault();
-        const now = performance.now();
-        if (now - wheelCooldownAt < 180) return;
-        const delta = Math.abs(e.deltaX) > 4 ? e.deltaX : e.deltaY;
-        if (Math.abs(delta) > 8) {
-          wheelCooldownAt = now;
-          stepCarousel(delta > 0 ? 1 : -1);
-        }
+
+        isScrollingCarousel = true;
+        setTargetPosition(continuousPos + delta * 0.0028);
+
+        if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
+        scrollSettleTimer = setTimeout(() => {
+          isScrollingCarousel = false;
+          if (!isDragging) snapToNearestTape(false);
+        }, 160);
       },
       { passive: false },
     );
 
-    prevTapeBtn?.addEventListener("click", () => stepCarousel(-1));
-    nextTapeBtn?.addEventListener("click", () => stepCarousel(1));
-    playBtn?.addEventListener("click", () => openActiveTape(activeTapeIndex));
+    prevTapeBtn?.addEventListener("click", () => selectTapeByStep(-1));
+    nextTapeBtn?.addEventListener("click", () => selectTapeByStep(1));
+    playBtn?.addEventListener("click", () => openActiveTape(wrapIndex(Math.round(continuousPos))));
 
     prevPageBtn?.addEventListener("click", () => flipToSpread(currentSpread - 1));
     nextPageBtn?.addEventListener("click", () => flipToSpread(currentSpread + 1));
@@ -1440,8 +1555,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 
     document.addEventListener("keydown", (e) => {
       if (readerState === "idle") {
-        if (e.key === "ArrowLeft") stepCarousel(-1);
-        else if (e.key === "ArrowRight") stepCarousel(1);
+        if (e.key === "ArrowLeft") selectTapeByStep(-1);
+        else if (e.key === "ArrowRight") selectTapeByStep(1);
       } else if (readerState === "open") {
         if (e.key === "Escape") closeActiveBook();
         else if (e.key === "ArrowRight") flipToSpread(currentSpread + 1);
@@ -1468,7 +1583,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       return d;
     }
 
-    // 7. 主渲染循环：Arc 3+2 扇盘 + 顶部抽盒 + 方案 A 取出折页翻页
+    // 8. 主渲染循环：鼠标跟随阻尼、相机轻微视差、拖拽收回卡带、松手回正弹出
     let lastFrameMs = performance.now();
     const startMs = lastFrameMs;
 
@@ -1484,17 +1599,35 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const dt = Math.min(rawDt, 0.05);
       const elapsed = (now - startMs) / 1000;
 
-      const targetDelta = shortestCircularDelta(activeTapeIndex, carouselPos, N);
-      carouselPos += targetDelta * Math.min(1, dt * 8.5);
+      // 光标裸文字标签平滑跟随（Arc 同款阻尼 lerp）
+      if (cursorBadgeEl && !isCoarsePointer) {
+        curBadgeX += (targetBadgeX - curBadgeX) * Math.min(1, dt * 18);
+        curBadgeY += (targetBadgeY - curBadgeY) * Math.min(1, dt * 18);
+        cursorBadgeEl.style.transform = `translate3d(${curBadgeX.toFixed(1)}px, ${curBadgeY.toFixed(1)}px, 0)`;
+      }
+
+      // 转盘位置：拖拽中即时紧跟，松手后平滑吸合
+      carouselPos += (continuousPos - carouselPos) * Math.min(1, dt * (isDragging ? 22 : 10));
+
+      // 相机跟随鼠标细微视差（复刻 Arc 空间感）
+      if (readerState === "idle" && !reducedMotion && !isCoarsePointer) {
+        const targetCamX = ptrNdcX * 0.22;
+        const targetCamY = 0.16 - ptrNdcY * 0.09;
+        camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 5);
+        camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5);
+        camera.position.z = baseCamZ;
+        camera.lookAt(0, -0.02, 0);
+      }
 
       const targetDim = readerState === "open" || readerState === "opening" ? 1 : 0;
       shelfDim += (targetDim - shelfDim) * Math.min(1, dt * 6);
 
-      const w = rootEl.clientWidth || window.innerWidth;
-      const h = rootEl.clientHeight || window.innerHeight;
+      const w = crtScreenEl.clientWidth || window.innerWidth;
+      const h = crtScreenEl.clientHeight || window.innerHeight;
       const isMobile = w < h;
       const radius = isMobile ? 5.2 : 6.1;
       const stepAngle = isMobile ? 0.34 : 0.335;
+      const isSettled = !isDragging && !isScrollingCarousel && Math.abs(continuousPos - carouselPos) < 0.08;
 
       for (let idx = 0; idx < N; idx += 1) {
         const tape = tapes[idx];
@@ -1508,28 +1641,22 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         }
         if (idx !== activeOpenIndex) tape.group.visible = true;
 
-        // Arc 弧形扇盘：中间正立前推，左右外斜入暗
         const theta = delta * stepAngle;
         const arcX = Math.sin(theta) * radius;
         const arcZ = (Math.cos(theta) - 1) * radius * 0.72 - absDelta * 0.22;
         const arcY = -0.02 - absDelta * absDelta * 0.08;
 
-        const isCenterFocus = absDelta < 0.32;
-        const isHovered = readerState === "idle" && idx === hoveredTapeIndex;
-        const targetLift = isHovered ? 0.08 : 0;
-        tape.hoverLift += (targetLift - tape.hoverLift) * Math.min(1, dt * 10);
-
-        // 仅居中一盘从顶口抽出一截黑色带槽磁带头
-        const targetPull = isCenterFocus && readerState === "idle" ? 1 : 0;
-        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 7.5);
+        const isCenterFocus = absDelta < 0.22;
+        // 原样复刻 Arc：拖拽/滚动旋转时黑磁带缩回盒内，松手正位后向上抽出一截！
+        const targetPull = isCenterFocus && isSettled && readerState === "idle" ? 1 : 0;
+        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 8.5);
         tape.cassetteMesh.position.y = 0.22 + tape.pullUp * 0.42;
         tape.cassetteMesh.visible = tape.pullUp > 0.04;
 
-        tape.group.position.set(arcX, arcY + tape.hoverLift, arcZ);
+        tape.group.position.set(arcX, arcY, arcZ);
         tape.group.rotation.y = -theta * 0.45;
         tape.group.rotation.z = -theta * 0.28;
 
-        // 使用材质亮度暗化两侧，保持盒面不透背后磁带，边缘再入雾淡出
         const shade = isCenterFocus ? 1.0 : Math.max(0.28, 0.56 - (absDelta - 1) * 0.22);
         const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.55) / (visibleRange - 1.45));
         const openFade = 1 - shelfDim * 0.92;
@@ -1632,13 +1759,27 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
 </script>
 
 <style>
+  /* 外层黑色电视机壳 + 原生光标 grab / pointer / grabbing */
   .vhs-stage {
     position: relative;
     width: 100%;
     height: 100vh;
     overflow: hidden;
     background: transparent;
+    box-shadow: inset 0 0 0 2.2vh #040507, inset 0 0 0 2.1vw #040507;
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .vhs-stage.tape-over {
+    cursor: pointer;
+  }
+
+  .vhs-stage.tape-dragging,
+  .vhs-stage.tape-dragging * {
+    cursor: grabbing !important;
   }
 
   .vhs-crt-screen {
@@ -1646,7 +1787,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     width: 100%;
     height: 100%;
     overflow: hidden;
-    transition: filter 0.3s ease;
+    border-radius: 24px;
   }
 
   .vhs-stage[data-bw="on"] .vhs-crt-screen {
@@ -1658,7 +1799,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     -webkit-backdrop-filter: grayscale(1) contrast(1.08);
   }
 
-  /* 晨雾森林融合成暗透显像管内景（保留松林剪影与晨雾层次） */
+  /* 晨雾森林融合成暗透显像管内景 */
   .vhs-forest-tint {
     position: absolute;
     inset: 0;
@@ -1669,23 +1810,32 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       linear-gradient(180deg, rgba(6, 8, 12, 0.22) 0%, rgba(6, 8, 12, 0.08) 44%, rgba(5, 6, 9, 0.86) 94%);
   }
 
-  /* Arc CRT 扫描线 */
-  .vhs-crt-scanlines {
+  /* 复刻 Arc .vhs-crt：RGB 像素点阵竖纹 + 水平扫描线合成 */
+  .vhs-crt-layer {
     position: absolute;
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    opacity: 0.34;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.045) 0px,
-      rgba(255, 255, 255, 0.045) 1px,
-      transparent 1px,
-      transparent 3px
-    );
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 40, 40, 0.045) 0px,
+        rgba(255, 40, 40, 0.045) 1px,
+        rgba(40, 255, 90, 0.038) 1px,
+        rgba(40, 255, 90, 0.038) 2px,
+        rgba(50, 110, 255, 0.045) 2px,
+        rgba(50, 110, 255, 0.045) 3px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.042) 0px,
+        rgba(255, 255, 255, 0.042) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    opacity: 0.72;
   }
 
-  /* Arc 水平慢速扫频暗条 */
   .vhs-crt-roll {
     position: absolute;
     left: 0;
@@ -1694,7 +1844,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     z-index: 2;
     pointer-events: none;
     background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.035), transparent);
-    animation: crtRollSweep 9s linear infinite;
+    animation: crtRollSweep 7s linear infinite;
   }
 
   @keyframes crtRollSweep {
@@ -1702,7 +1852,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     100% { top: 110%; }
   }
 
-  /* Arc 右上角玻璃斜光反光 */
   .vhs-crt-reflection {
     position: absolute;
     top: -10%;
@@ -1711,29 +1860,28 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     height: 45vh;
     z-index: 5;
     pointer-events: none;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 100%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 100%);
     transform: skewX(-24deg);
   }
 
-  /* Arc 黑曜石圆角外框（内凹电视屏幕边界） */
   .vhs-crt-bezel {
     position: absolute;
-    inset: 0;
+    inset: 2.2vh 2.1vw;
     z-index: 9;
     pointer-events: none;
-    border-radius: 26px;
+    border-radius: 24px;
     box-shadow:
-      inset 0 0 0 10px rgba(3, 4, 6, 0.92),
-      inset 0 0 38px rgba(0, 0, 0, 0.85),
-      inset 0 1px 0 10px rgba(255, 255, 255, 0.06);
+      0 0 0 40px #040507,
+      inset 0 0 36px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  /* 顶部 VCR OSD 栏（右端预留 GitHub 角标间距） */
+  /* 顶部 VCR OSD 栏 */
   .vhs-head {
     position: absolute;
-    top: 28px;
-    left: 36px;
-    right: 88px;
+    top: calc(2.2vh + 20px);
+    left: calc(2.1vw + 24px);
+    right: calc(2.1vw + 68px);
     z-index: 7;
     display: flex;
     align-items: flex-start;
@@ -1851,7 +1999,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .vhs-tagline {
     position: absolute;
     left: 50%;
-    top: 10.5vh;
+    top: 11vh;
     transform: translateX(-50%);
     z-index: 3;
     width: max-content;
@@ -1884,11 +2032,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     display: block;
   }
 
-  /* Arc 纯等宽底栏字幕（无盒框） */
+  /* Arc 纯等宽底栏字幕 + 切盘垂直 swap 动画 */
   .vhs-caption {
     position: absolute;
     left: 50%;
-    bottom: 78px;
+    bottom: calc(2.2vh + 52px);
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
@@ -1903,6 +2051,30 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     opacity: 0;
     pointer-events: none;
     transform: translate(-50%, 10px);
+  }
+
+  .vhs-caption .vhs-swap-item {
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  }
+
+  .vhs-caption.is-swapping-out .vhs-swap-item {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .vhs-caption.is-swapping-in .vhs-swap-item {
+    animation: capSwapIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .vhs-caption.is-swapping-in .vhs-cap-summary {
+    animation-delay: 0.05s;
+  }
+  .vhs-caption.is-swapping-in .vhs-cap-meta {
+    animation-delay: 0.1s;
+  }
+
+  @keyframes capSwapIn {
+    0% { opacity: 0; transform: translateY(-8px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
 
   .vhs-caption-row {
@@ -1968,12 +2140,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     color: #fff;
   }
 
-  /* 底部四栏 VCR OSD */
   .vhs-foot {
     position: absolute;
-    bottom: 26px;
-    left: 36px;
-    right: 36px;
+    bottom: calc(2.2vh + 16px);
+    left: calc(2.1vw + 24px);
+    right: calc(2.1vw + 24px);
     z-index: 6;
     display: flex;
     align-items: center;
@@ -1992,26 +2163,39 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     pointer-events: auto;
   }
 
+  /* 原样复刻 Arc .cursor-caption：裸文字、mix-blend-mode: exclusion、无背景无边框、偏移 22px */
   .vhs-cursor-badge {
     position: fixed;
-    z-index: 20;
+    left: 0;
+    top: 0;
+    z-index: 40;
     pointer-events: none;
-    padding: 2px 7px;
-    background: rgba(8, 10, 14, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.28);
+    margin: -0.6em 0 0 22px;
     color: #fff;
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    mix-blend-mode: exclusion;
+    font-size: max(12px, 0.9vw);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    will-change: transform;
   }
-  .vhs-cursor-badge.hidden {
-    display: none;
+
+  .vhs-cursor-badge.is-on {
+    opacity: 1;
+  }
+
+  .vhs-cursor-badge.is-swapping {
+    opacity: 0.35;
   }
 
   /* J-Card 展开后翻页控制条 */
   .vhs-reader-bar {
     position: absolute;
     left: 50%;
-    bottom: 82px;
+    bottom: calc(2.2vh + 62px);
     transform: translateX(-50%);
     z-index: 7;
     display: inline-flex;
@@ -2088,16 +2272,18 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   @media (max-width: 760px) {
     .vhs-stage {
       height: 100dvh;
+      box-shadow: inset 0 0 0 1.2vh #040507, inset 0 0 0 1.6vw #040507;
     }
 
     .vhs-crt-bezel {
+      inset: 1.2vh 1.6vw;
       border-radius: 14px;
-      box-shadow: inset 0 0 0 5px rgba(3, 4, 6, 0.92), inset 0 0 22px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 0 0 24px #040507, inset 0 0 22px rgba(0, 0, 0, 0.85);
     }
 
     .vhs-head {
-      top: 18px;
-      left: 16px;
+      top: calc(1.2vh + 14px);
+      left: calc(1.6vw + 14px);
       right: 54px;
       font-size: 10px;
     }
@@ -2112,11 +2298,6 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       display: none;
     }
 
-    .vhs-cap-meta {
-      flex-direction: column;
-      gap: 4px;
-    }
-
     .vhs-arc-bars {
       width: 28px;
     }
@@ -2126,23 +2307,32 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-tagline {
-      top: 10vh;
+      top: 11vh;
     }
 
     .vhs-caption {
-      bottom: 70px;
+      bottom: 66px;
+    }
+
+    .vhs-cap-meta {
+      flex-direction: column;
+      gap: 4px;
     }
 
     .vhs-foot {
-      bottom: 18px;
-      left: 16px;
-      right: 16px;
+      bottom: calc(1.2vh + 12px);
+      left: calc(1.6vw + 14px);
+      right: calc(1.6vw + 14px);
       font-size: 10px;
     }
 
     .vhs-foot-left,
     .vhs-foot-right {
       gap: 12px;
+    }
+
+    .vhs-cursor-badge {
+      display: none;
     }
 
     .vhs-reader-bar {
@@ -2159,7 +2349,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .vhs-crt-roll {
+    .vhs-crt-roll,
+    .vhs-caption.is-swapping-in .vhs-swap-item {
       animation: none !important;
     }
   }
