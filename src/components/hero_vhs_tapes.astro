@@ -1679,6 +1679,30 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       });
     }
 
+    function configureChannelLink(anchorEl, rawHref) {
+      if (!(anchorEl instanceof HTMLAnchorElement)) return;
+      const href = rawHref || "/";
+      anchorEl.href = href;
+      if (href.startsWith("http")) {
+        anchorEl.setAttribute("target", "_blank");
+        anchorEl.setAttribute("rel", "noreferrer");
+      } else {
+        anchorEl.removeAttribute("target");
+        anchorEl.removeAttribute("rel");
+      }
+      anchorEl.setAttribute("data-cursor-label", href.startsWith("#") ? "[JUMP ↓]" : "[OPEN ↗]");
+    }
+
+    function handleChannelAnchorClick(e, anchorEl) {
+      const href = anchorEl?.getAttribute("href") || "";
+      if (!href.startsWith("#")) return;
+      const targetSection = document.querySelector(href);
+      if (targetSection instanceof HTMLElement) {
+        e.preventDefault();
+        targetSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      }
+    }
+
     function renderChannelContent(index) {
       const idx = wrapIndex(index);
       const spec = specs[idx];
@@ -1695,14 +1719,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       if (chDescEl) chDescEl.textContent = persona?.desc || "";
 
       if (chVisitEl) {
-        chVisitEl.href = spec.href;
-        if (spec.href.startsWith("http")) {
-          chVisitEl.setAttribute("target", "_blank");
-          chVisitEl.setAttribute("rel", "noreferrer");
-        } else {
-          chVisitEl.removeAttribute("target");
-          chVisitEl.removeAttribute("rel");
-        }
+        configureChannelLink(chVisitEl, spec.href);
         chVisitEl.textContent = `${persona?.ctaText?.replace(/\s*→$/, "") || "VISIT CHANNEL"} [↗]`;
       }
 
@@ -1719,16 +1736,34 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
       if (chHighlightsEl) {
         chHighlightsEl.replaceChildren();
-        (persona?.highlights || [spec.zhTitle, spec.tag]).forEach((item, hIdx) => {
-          const card = document.createElement("div");
+        const highlightEntries =
+          Array.isArray(persona?.highlightLinks) && persona.highlightLinks.length > 0
+            ? persona.highlightLinks
+            : (persona?.highlights || [spec.zhTitle, spec.tag]).map((label) => ({
+                label,
+                href: spec.href,
+              }));
+        highlightEntries.forEach((entry, hIdx) => {
+          const card = document.createElement("a");
           card.className = "vhs-pj-track-card";
+          const targetHref = entry.href || spec.href;
+          configureChannelLink(card, targetHref);
+          card.addEventListener("click", (e) => handleChannelAnchorClick(e, card));
+
+          const topRow = document.createElement("span");
+          topRow.className = "vhs-pj-card-head";
           const codeSpan = document.createElement("span");
           codeSpan.className = "vhs-pj-track-code";
           codeSpan.textContent = `TRACK 0${hIdx + 1}`;
+          const actionSpan = document.createElement("span");
+          actionSpan.className = "vhs-pj-card-arrow";
+          actionSpan.textContent = targetHref.startsWith("#") ? "JUMP ↓" : "OPEN ↗";
+          topRow.append(codeSpan, actionSpan);
+
           const titleSpan = document.createElement("strong");
           titleSpan.className = "vhs-pj-track-title";
-          titleSpan.textContent = item;
-          card.append(codeSpan, titleSpan);
+          titleSpan.textContent = entry.label;
+          card.append(topRow, titleSpan);
           chHighlightsEl.appendChild(card);
         });
       }
@@ -1737,26 +1772,28 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         chRelatedEl.replaceChildren();
         const related = specs.filter((item) => item.personaId === spec.personaId).slice(0, 5);
         related.forEach((rel) => {
-          const relIdx = specs.findIndex((s) => s.code === rel.code);
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `vhs-pj-related-item${rel.code === spec.code ? " is-current" : ""}`;
-          btn.setAttribute("data-cursor-label", "[PLAY TAPE]");
-          btn.innerHTML = "";
+          const link = document.createElement("a");
+          const isCurrent = rel.code === spec.code;
+          link.className = `vhs-pj-related-item${isCurrent ? " is-current" : ""}`;
+          configureChannelLink(link, rel.href);
+          link.addEventListener("click", (e) => handleChannelAnchorClick(e, link));
+
+          const topRow = document.createElement("span");
+          topRow.className = "vhs-pj-card-head";
           const cSpan = document.createElement("span");
           cSpan.className = "vhs-pj-rel-code";
           cSpan.textContent = `${rel.code} // ${rel.title.toUpperCase()}`;
+          const actionSpan = document.createElement("span");
+          actionSpan.className = "vhs-pj-card-arrow";
+          const arrowLabel = rel.href.startsWith("#") ? "JUMP ↓" : "OPEN ↗";
+          actionSpan.textContent = isCurrent ? `ACTIVE • ${arrowLabel}` : arrowLabel;
+          topRow.append(cSpan, actionSpan);
+
           const zSpan = document.createElement("span");
           zSpan.className = "vhs-pj-rel-sub";
           zSpan.textContent = `${rel.zhTitle} · ${rel.tag}`;
-          btn.append(cSpan, zSpan);
-          btn.addEventListener("click", () => {
-            if (relIdx >= 0 && relIdx !== activeOpenIndex) {
-              setTargetPosition(relIdx);
-              openTapeChannel(relIdx);
-            }
-          });
-          chRelatedEl.appendChild(btn);
+          link.append(topRow, zSpan);
+          chRelatedEl.appendChild(link);
         });
       }
 
@@ -1988,6 +2025,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
     rootEl.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
+      suppressNextClick = false;
       const target = e.target instanceof HTMLElement ? e.target : null;
 
       if (readerState === "open") {
@@ -2157,15 +2195,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     brandBtnEl?.addEventListener("click", () => {
       if (readerState !== "idle") ejectTapeChannel();
     });
-    chVisitEl?.addEventListener("click", (e) => {
-      const href = chVisitEl.getAttribute("href") || "";
-      if (!href.startsWith("#")) return;
-      const targetSection = document.querySelector(href);
-      if (targetSection instanceof HTMLElement) {
-        e.preventDefault();
-        targetSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-      }
-    });
+    chVisitEl?.addEventListener("click", (e) => handleChannelAnchorClick(e, chVisitEl));
     chEjectEl?.addEventListener("click", ejectTapeChannel);
     chEjectEndEl?.addEventListener("click", ejectTapeChannel);
     chHeroMediaEl?.addEventListener("click", openFocusModal);
@@ -2987,6 +3017,36 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     background: rgba(14, 17, 22, 0.68);
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+  :global(.vhs-pj-track-card:hover) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.09);
+    transform: translateY(-1px);
+  }
+
+  :global(.vhs-pj-card-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+
+  :global(.vhs-pj-card-arrow) {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+  :global(.vhs-pj-track-card:hover .vhs-pj-card-arrow),
+  :global(.vhs-pj-related-item:hover .vhs-pj-card-arrow) {
+    color: #fff;
+    transform: translateX(2px);
   }
 
   :global(.vhs-pj-track-code) {
@@ -3021,13 +3081,17 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     color: inherit;
     font-family: inherit;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
   :global(.vhs-pj-related-item:hover),
   :global(.vhs-pj-related-item.is-current) {
     border-color: rgba(255, 255, 255, 0.36);
     background: rgba(255, 255, 255, 0.09);
+  }
+  :global(.vhs-pj-related-item:hover) {
+    transform: translateY(-1px);
   }
 
   :global(.vhs-pj-rel-code) {
