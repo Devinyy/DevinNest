@@ -346,17 +346,22 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const w = crtScreenEl.clientWidth || window.innerWidth;
       const h = crtScreenEl.clientHeight || window.innerHeight;
       renderer.setSize(w, h, false);
-      camera.aspect = w / Math.max(1, h);
+      const aspect = w / Math.max(1, h);
+      camera.aspect = aspect;
 
-      if (w < h) {
-        camera.fov = 44;
-        baseCamZ = 6.65;
-      } else {
-        camera.fov = 38;
-        baseCamZ = 5.95;
-      }
+      if (aspect < 0.85) camera.fov = 44;
+      else if (aspect < 1.38) camera.fov = 40;
+      else camera.fov = 38;
+
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      // 兼顾垂直安全区（整盒含弹出内壳不超过约 50% 屏高，避免遮挡上下标语与字幕）与横向三盘磁带取景宽度
+      const minZForHeight = (2.48 / 0.50) / (2 * halfTan);
+      const targetWidthUnits = aspect < 0.85 ? 2.85 : 5.2;
+      const minZForWidth = targetWidthUnits / (2 * halfTan * Math.max(0.45, aspect));
+      baseCamZ = Math.max(6.4, minZForHeight, minZForWidth);
+
       camera.position.set(0, 0.14, baseCamZ);
-      camera.lookAt(0, -0.07, 0);
+      camera.lookAt(0, -0.02, 0);
       camera.updateProjectionMatrix();
     }
     applyCameraLayout();
@@ -1873,12 +1878,12 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       camera.getWorldDirection(tempForward);
       tempUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
 
-      const dist = w < h ? 4.85 : 4.65;
+      const dist = Math.max(4.4, baseCamZ - 1.35);
       const visH = 2 * dist * Math.tan(halfFovRad);
       const visW = visH * aspect;
       const openFullWidth = READ_W * 2.08;
-      const scaleByW = (visW * (w < h ? 0.94 : 0.60)) / openFullWidth;
-      const scaleByH = (visH * 0.68) / (READ_H * 1.08);
+      const scaleByW = (visW * (aspect < 0.85 ? 0.90 : aspect < 1.32 ? 0.78 : 0.62)) / openFullWidth;
+      const scaleByH = (visH * 0.62) / (READ_H * 1.08);
       targetReadScale = Math.max(0.42, Math.min(1.12, Math.min(scaleByW, scaleByH)));
 
       targetReadPos
@@ -2330,7 +2335,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 5);
         camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5);
         camera.position.z = baseCamZ;
-        camera.lookAt(0, -0.07, 0);
+        camera.lookAt(0, -0.02, 0);
       }
 
       const targetDim = readerState === "open" || readerState === "opening" ? 1 : 0;
@@ -2339,8 +2344,8 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
       const w = crtScreenEl.clientWidth || window.innerWidth;
       const h = crtScreenEl.clientHeight || window.innerHeight;
       const isMobile = w < h;
-      const radius = isMobile ? 4.0 : 4.65;
-      const stepAngle = isMobile ? 0.40 : 0.43;
+      const radius = isMobile ? 3.85 : 4.55;
+      const stepAngle = isMobile ? 0.40 : 0.42;
       const isSettled = !isDragging && !isScrollingCarousel && Math.abs(continuousPos - carouselPos) < 0.08;
 
       for (let idx = 0; idx < N; idx += 1) {
@@ -2358,7 +2363,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
         const theta = delta * stepAngle;
         const arcX = Math.sin(theta) * radius;
         const arcZ = (Math.cos(theta) - 1) * radius * 1.15 - absDelta * 0.24;
-        const arcY = 0.09 - absDelta * absDelta * 0.14;
+        const arcY = 0.03 - absDelta * absDelta * 0.14;
 
         const isCenterFocus = absDelta < 0.22;
         // 原样复刻 Arc：拖拽/滚动旋转时黑磁带缩回盒内，松手正位后向上抽出一截！
@@ -2725,7 +2730,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .vhs-tagline {
     position: absolute;
     left: 50%;
-    top: 11vh;
+    top: calc(3.6vh + 62px);
     transform: translateX(-50%);
     z-index: 3;
     width: max-content;
@@ -2762,7 +2767,7 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
   .vhs-caption {
     position: absolute;
     left: 50%;
-    bottom: calc(3.6vh + 56px);
+    bottom: calc(3.6vh + 52px);
     transform: translateX(-50%);
     z-index: 6;
     display: flex;
@@ -3046,11 +3051,11 @@ const personasJson = JSON.stringify(HERO_PERSONAS);
     }
 
     .vhs-tagline {
-      top: 12vh;
+      top: calc(3.8vh + 54px);
     }
 
     .vhs-caption {
-      bottom: 86px;
+      bottom: calc(3.8vh + 44px);
     }
 
     .vhs-cap-summary {
