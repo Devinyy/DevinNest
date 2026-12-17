@@ -327,3 +327,23 @@ test("request handling checks HTTP status before content type parsing", async ()
   assert.match(request, /retry\(methodInstance/);
   assert.match(request, /cacheFor/);
 });
+
+test("homepage VHS cassette carousel blends forest cover with Three.js cassettes (Plan B CRT Glitch)", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_vhs_tapes.astro");
+  const books = await source("src/data/frosted_books.ts");
+  const personas = await source("src/data/personas.ts");
+
+  assert.match(index, /<HeroVhsTapes>/);
+  assert.match(index, /\/icons\/cover\.jpg/);
+  assert.match(index, /type="importmap"/);
+  assert.match(hero, /data-vhs-mode="crt"/);
+  assert.match(hero, /vhsGlitchOverlay/);
+  assert.match(hero, /data-persona-panel/);
+  assert.match(books, /FROSTED_BOOKS/);
+  for (const id of ["explorer", "builder", "creator", "mixologist"]) {
+    assert.match(personas, new RegExp(`id:\\s*["']${id}["']`));
+    const assetBytes = await readFile(new URL(`public/images/personas/${id}.webp`, root));
+    assert.ok(assetBytes.byteLength > 1024, `${id}.webp should exist and be non-empty`);
+  }
+});

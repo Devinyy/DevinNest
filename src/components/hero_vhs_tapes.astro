@@ -1,0 +1,1189 @@
+---
+import { FROSTED_BOOKS } from "../data/frosted_books";
+import { HERO_PERSONAS } from "../data/personas";
+
+const tapesJson = JSON.stringify(FROSTED_BOOKS);
+---
+
+<div
+  id="vhsTapesStage"
+  class="vhs-stage"
+  data-vhs-mode="crt"
+  data-reader-state="idle"
+  aria-label="Devin's Nest 3D 磨砂 VHS 磁带首页（方案 B：VHS 微闪烁推镜展开）"
+>
+  <!-- 晨雾森林氛围融合层 + 极轻 VHS 扫描线纹理 -->
+  <div class="vhs-forest-tint" aria-hidden="true"></div>
+  <div class="vhs-crt-scanlines" aria-hidden="true"></div>
+
+  <!-- 方案 B 专属：0.4s 模拟信号追踪条与 RGB 轻微闪烁转场层 -->
+  <div id="vhsGlitchOverlay" class="vhs-glitch-overlay" aria-hidden="true">
+    <div class="vhs-glitch-band"></div>
+    <div class="vhs-glitch-label">[PLAYING TAPE...]</div>
+  </div>
+
+  <!-- 极简主标语 -->
+  <div id="vhsTagline" class="vhs-tagline">
+    <slot name="headline">
+      <p class="cover-tittle" aria-label="在好奇中探索，在生活里记录……">在好奇中探索，在生活里记录……</p>
+    </slot>
+  </div>
+
+  <!-- Three.js 3D 弧形磁带扇盘画布 -->
+  <canvas id="vhsTapesCanvas" class="vhs-canvas" aria-hidden="true"></canvas>
+
+  <!-- 悬浮光标提示胶囊 [PLAY TAPE] -->
+  <div id="vhsCursorBadge" class="vhs-cursor-badge hidden" aria-hidden="true">[PLAY TAPE]</div>
+
+  <!-- 底部当前选中磁带字幕栏与左右切盘按钮 -->
+  <div id="vhsCaptionBar" class="vhs-caption-bar" aria-live="polite">
+    <button type="button" id="vhsPrevTapeBtn" class="vhs-nav-arrow" aria-label="上一盘磁带">‹</button>
+    <div class="vhs-caption-center">
+      <div class="vhs-caption-eyebrow">
+        <span id="vhsCaptionCode">01 · BLOG ARCHIVE</span>
+        <span class="vhs-dot-sep">·</span>
+        <span id="vhsCaptionZh">探索 · AI 与长文</span>
+      </div>
+      <div id="vhsCaptionTitle" class="vhs-caption-title">EXPLORER</div>
+      <button type="button" id="vhsPlayBtn" class="vhs-play-pill">
+        ▶ 播放磁带进入
+      </button>
+    </div>
+    <button type="button" id="vhsNextTapeBtn" class="vhs-nav-arrow" aria-label="下一盘磁带">›</button>
+  </div>
+
+  <!-- 方案 B 专属：VHS 微闪烁转场后展开的 Apple 暗透磨砂玻璃 3D 小人详情卡片 -->
+  <div id="vhsDetailViews" class="vhs-detail-views hidden">
+    {
+      HERO_PERSONAS.map((persona) => (
+        <section
+          data-persona-panel={persona.id}
+          aria-label={`${persona.zh} ${persona.en}`}
+          class="vhs-detail-panel apple-glass hidden w-full max-w-5xl mx-auto rounded-3xl border px-4 py-4 sm:px-8 sm:py-7 md:px-10 md:py-9 shadow-2xl"
+          style={`background: ${persona.stageTint}; color: ${persona.textColor}; --card-border: ${persona.borderColor};`}
+        >
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-center">
+            <div class="md:col-span-7 space-y-2.5 sm:space-y-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-persona-select="overview"
+                  class="px-3 py-1 rounded-full text-xs border border-white/20 bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                >
+                  ← 返回磁带盘
+                </button>
+                <div class="flex items-center gap-1 rounded-full bg-black/25 p-0.5 border border-white/12">
+                  {
+                    HERO_PERSONAS.map((tab) => (
+                      <button
+                        type="button"
+                        data-persona-select={tab.id}
+                        class={`px-2.5 py-0.5 rounded-full text-[11px] transition cursor-pointer ${
+                          tab.id === persona.id
+                            ? "bg-white text-slate-900 font-semibold"
+                            : "text-white/75 hover:text-white"
+                        }`}
+                      >
+                        {tab.zh}
+                      </button>
+                    ))
+                  }
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="text-xs px-2.5 py-0.5 rounded-full font-medium border border-white/10"
+                  style={`background: ${persona.pillBg}; color: ${persona.accent};`}
+                >
+                  {persona.index} · {persona.badge}
+                </span>
+                <span
+                  data-tape-origin-badge
+                  class="hidden text-xs px-2.5 py-0.5 rounded-full border border-white/15 bg-white/10 text-white/85 font-mono"
+                ></span>
+              </div>
+
+              <div>
+                <div class="vhs-script text-xl sm:text-3xl leading-none" style={`color: ${persona.accent};`}>
+                  {persona.en}
+                </div>
+                <h2 class="text-xl sm:text-4xl lg:text-[2.5rem] font-bold tracking-tight mt-1 leading-tight text-white">
+                  {persona.zh} · {persona.headline}
+                </h2>
+              </div>
+
+              <p class="text-xs sm:text-sm md:text-base leading-relaxed max-w-xl" style={`color: ${persona.mutedColor};`}>
+                {persona.desc}
+              </p>
+
+              <div class="hidden sm:flex flex-wrap gap-2">
+                {persona.highlights.map((item) => (
+                  <span class="text-xs px-2.5 py-1 rounded-xl border border-white/12 bg-white/8 text-white/85">
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <a
+                  data-tape-primary-cta
+                  href={persona.ctaHref}
+                  data-scroll-anchor={persona.ctaHref.startsWith("#") ? persona.ctaHref : undefined}
+                  class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg transition hover:scale-[1.03]"
+                  style={`background: ${persona.accent}; color: #0f172a;`}
+                >
+                  {persona.ctaText}
+                </a>
+                {persona.secondaryText && persona.secondaryHref && (
+                  <a
+                    href={persona.secondaryHref}
+                    target={persona.secondaryHref.startsWith("http") ? "_blank" : undefined}
+                    rel={persona.secondaryHref.startsWith("http") ? "noreferrer" : undefined}
+                    data-scroll-anchor={persona.secondaryHref.startsWith("#") ? persona.secondaryHref : undefined}
+                    class="inline-flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm border border-white/25 text-white hover:bg-white/10 transition"
+                  >
+                    {persona.secondaryText}
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div class="md:col-span-5 relative flex items-center justify-center min-h-[155px] sm:min-h-[240px] md:min-h-[320px]">
+              <div
+                class="vhs-script select-none pointer-events-none opacity-22 absolute top-0 right-1 text-4xl sm:text-6xl lg:text-7xl"
+                style={`color: ${persona.accent};`}
+                aria-hidden="true"
+              >
+                {persona.en}
+              </div>
+              <div
+                class="absolute w-36 h-36 sm:w-56 sm:h-56 rounded-full blur-3xl opacity-30 pointer-events-none"
+                style={`background: ${persona.accent};`}
+                aria-hidden="true"
+              ></div>
+              <img
+                src={persona.avatar}
+                alt={persona.avatarAlt}
+                width="360"
+                height="680"
+                loading="eager"
+                decoding="async"
+                class="vhs-character-float relative z-10 max-h-[155px] sm:max-h-[250px] md:max-h-[330px] w-auto object-contain drop-shadow-[0_22px_36px_rgba(0,0,0,0.55)]"
+              />
+            </div>
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<script id="vhs-tapes-data" type="application/json" is:inline set:html={tapesJson}></script>
+
+<script type="module" is:inline>
+  import * as THREE from "three";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const dataEl = document.getElementById("vhs-tapes-data");
+  const rootEl = document.getElementById("vhsTapesStage");
+  const canvasEl = document.getElementById("vhsTapesCanvas");
+  const taglineEl = document.getElementById("vhsTagline");
+  const cursorBadgeEl = document.getElementById("vhsCursorBadge");
+  const captionBarEl = document.getElementById("vhsCaptionBar");
+  const captionCodeEl = document.getElementById("vhsCaptionCode");
+  const captionZhEl = document.getElementById("vhsCaptionZh");
+  const captionTitleEl = document.getElementById("vhsCaptionTitle");
+  const prevTapeBtn = document.getElementById("vhsPrevTapeBtn");
+  const nextTapeBtn = document.getElementById("vhsNextTapeBtn");
+  const playBtn = document.getElementById("vhsPlayBtn");
+  const glitchOverlayEl = document.getElementById("vhsGlitchOverlay");
+  const detailContainerEl = document.getElementById("vhsDetailViews");
+
+  if (dataEl && rootEl && canvasEl && detailContainerEl) {
+    const specs = JSON.parse(dataEl.textContent || "[]");
+    const panels = Array.from(detailContainerEl.querySelectorAll("[data-persona-panel]"));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const N = specs.length;
+
+    if (!reducedMotion && taglineEl) {
+      taglineEl.animate(
+        [
+          { opacity: 0, transform: "translate(-50%, 1.8vh)", filter: "blur(8px)" },
+          { opacity: 1, transform: "translate(-50%, 0)", filter: "blur(0px)" },
+        ],
+        { duration: 1000, delay: 140, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
+      );
+    }
+
+    // 1. Three.js 场景初始化
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    if ("environmentIntensity" in scene) scene.environmentIntensity = 0.72;
+
+    const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.3);
+    keyLight.position.set(-3, 5, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 1.35);
+    rimLight.position.set(5, 3, -3.5);
+    scene.add(rimLight);
+
+    scene.add(new THREE.AmbientLight(0xdce6f2, 0.34));
+
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+
+    function applyCameraLayout() {
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+
+      if (w < h) {
+        camera.fov = 38;
+        camera.position.set(0, 0.18, 7.6);
+        camera.lookAt(0, -0.02, 0);
+      } else {
+        camera.fov = 26;
+        camera.position.set(0, 0.24, 8.2);
+        camera.lookAt(0, -0.04, 0);
+      }
+      camera.updateProjectionMatrix();
+    }
+    applyCameraLayout();
+    window.addEventListener("resize", applyCameraLayout);
+
+    // 2. VHS 磨砂纸套 & 磁带壳材质生成
+    function createVhsSleeveTexture(spec) {
+      const W = 512;
+      const H = 820;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "rgba(22, 26, 32, 0.94)");
+      bg.addColorStop(0.55, "rgba(13, 16, 20, 0.92)");
+      bg.addColorStop(1, "rgba(8, 10, 14, 0.96)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(W * 0.5, H * 0.42, 24, W * 0.5, H * 0.42, 270);
+      glow.addColorStop(0, `${spec.accent}3a`);
+      glow.addColorStop(0.65, `${spec.accent}12`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255,255,255,0.03)";
+      for (let i = 0; i < 1100; i += 1) {
+        ctx.fillRect((i * 79) % W, (i * 151) % H, 2, 2);
+      }
+
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+
+      for (let i = 0; i < 42; i += 1) {
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.fillRect((i * 47) % (W - 24) + 12, i % 2 === 0 ? 15 : H - 17, 6 + (i % 9), 2);
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.58)";
+      ctx.font = "500 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("DEVIN'S NEST · HOME VIDEO", W / 2, 54);
+
+      ctx.strokeStyle = `${spec.accent}55`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(34, 72);
+      ctx.lineTo(W - 34, 72);
+      ctx.stroke();
+
+      ctx.strokeStyle = `${spec.accent}66`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, 102, W - 92, 320);
+
+      const cx = W / 2;
+      const cy = 262;
+      ctx.strokeStyle = `${spec.accent}88`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = "700 20px ui-monospace, monospace";
+      ctx.fillText(`${spec.code} // ${spec.tag}`, cx, cy + 7);
+
+      ctx.fillStyle = spec.accent;
+      ctx.font = '400 72px "Libre Caslon Display", Georgia, serif';
+      ctx.fillText(spec.title.toUpperCase(), W / 2, 535);
+
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.font = "500 24px Inter, -apple-system, sans-serif";
+      ctx.fillText(spec.zhTitle, W / 2, 592);
+
+      ctx.textAlign = "left";
+      ctx.strokeStyle = spec.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, H - 78, 66, 36);
+      ctx.fillStyle = spec.accent;
+      ctx.font = "800 20px Inter, sans-serif";
+      ctx.fillText("VHS", 48, H - 53);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255,255,255,0.52)";
+      ctx.font = "600 18px ui-monospace, monospace";
+      ctx.fillText("TAPE 2026", W / 2, H - 53);
+
+      const gx = W - 66;
+      const gy = H - 60;
+      ctx.strokeStyle = spec.accent;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 24, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 10, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx - 24, gy);
+      ctx.lineTo(gx + 24, gy);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createCassetteShellTexture(spec) {
+      const W = 512;
+      const H = 320;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      if (!ctx) return new THREE.CanvasTexture(c);
+
+      ctx.fillStyle = "#12151a";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#1c2128";
+      ctx.fillRect(28, 14, W - 56, 38);
+      for (let x = 48; x < W - 48; x += 14) {
+        ctx.fillStyle = "#0b0d10";
+        ctx.fillRect(x, 20, 6, 26);
+      }
+
+      ctx.fillStyle = "#ebe6dc";
+      ctx.beginPath();
+      ctx.roundRect(42, 74, W - 84, 184, 12);
+      ctx.fill();
+
+      ctx.fillStyle = spec.accent;
+      ctx.fillRect(42, 74, W - 84, 34);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 18px ui-monospace, monospace";
+      ctx.fillText(`VHS C-90 · ${spec.code} ${spec.title}`, 60, 97);
+
+      ctx.fillStyle = "#161b22";
+      ctx.beginPath();
+      ctx.roundRect(110, 126, W - 220, 92, 46);
+      ctx.fill();
+
+      for (const rx of [165, W - 165]) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(rx, 172, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.arc(rx, 172, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 15px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(spec.zhTitle, W / 2, 244);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    // 3. 构建 16 盘 3D 弧形扇盘 VHS 磁带
+    const TAPE_W = 1.24;
+    const TAPE_H = 1.96;
+    const TAPE_D = 0.22;
+
+    const cassetteBodyGeo = new THREE.BoxGeometry(TAPE_W * 0.90, TAPE_H * 0.58, TAPE_D * 0.68);
+    const sleeveGeo = new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D);
+
+    const tapes = [];
+    const sleeveMeshes = [];
+
+    for (let i = 0; i < N; i += 1) {
+      const spec = specs[i];
+      const sleeveTex = createVhsSleeveTexture(spec);
+      const shellTex = createCassetteShellTexture(spec);
+
+      const spineMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(spec.spine),
+        roughness: 0.42,
+        clearcoat: 0.65,
+        transparent: true,
+        opacity: 0.94,
+      });
+
+      const sleeveFrontMat = new THREE.MeshPhysicalMaterial({
+        map: sleeveTex,
+        roughness: 0.28,
+        metalness: 0.08,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.2,
+        transparent: true,
+        opacity: 0.95,
+        envMapIntensity: 0.95,
+      });
+
+      const sleeveMesh = new THREE.Mesh(sleeveGeo, [
+        spineMat,
+        spineMat,
+        spineMat,
+        spineMat,
+        sleeveFrontMat,
+        spineMat,
+      ]);
+      sleeveMesh.userData.tapeIndex = i;
+      sleeveMeshes.push(sleeveMesh);
+
+      const cassetteMat = new THREE.MeshPhysicalMaterial({
+        map: shellTex,
+        roughness: 0.5,
+        metalness: 0.15,
+        clearcoat: 0.35,
+        transparent: true,
+        opacity: 0.98,
+      });
+      const cassetteSideMat = new THREE.MeshStandardMaterial({
+        color: 0x111519,
+        roughness: 0.65,
+        transparent: true,
+        opacity: 0.98,
+      });
+      const cassetteMesh = new THREE.Mesh(cassetteBodyGeo, [
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteSideMat,
+        cassetteMat,
+        cassetteSideMat,
+      ]);
+      cassetteMesh.position.set(0, 0.26, -0.02);
+
+      const group = new THREE.Group();
+      group.add(cassetteMesh);
+      group.add(sleeveMesh);
+      scene.add(group);
+
+      tapes.push({
+        i,
+        spec,
+        group,
+        sleeveMesh,
+        sleeveFrontMat,
+        spineMat,
+        cassetteMesh,
+        cassetteMat,
+        cassetteSideMat,
+        pullUp: i === 0 ? 1 : 0,
+        hoverLift: 0,
+      });
+    }
+
+    // 4. 方案 B 交互状态：VHS 信号微闪烁推镜 -> 暗透玻璃 3D 潮玩小人详情视角
+    let activeTapeIndex = 0;
+    let carouselPos = 0;
+    let readerState = "idle"; // idle | transitioning | open
+    let zoomProgress = 0;
+    let transitionTimer = null;
+    let hoveredTapeIndex = -1;
+
+    function updateCaptionUI() {
+      const spec = specs[activeTapeIndex];
+      if (!spec) return;
+      if (captionCodeEl) captionCodeEl.textContent = `${spec.code} · ${spec.tag}`;
+      if (captionZhEl) captionZhEl.textContent = spec.zhTitle;
+      if (captionTitleEl) {
+        captionTitleEl.textContent = spec.title.toUpperCase();
+        captionTitleEl.style.color = spec.accent;
+      }
+      if (playBtn) playBtn.style.borderColor = `${spec.accent}66`;
+    }
+    updateCaptionUI();
+
+    function selectTape(nextIndex) {
+      if (readerState !== "idle") return;
+      activeTapeIndex = ((nextIndex % N) + N) % N;
+      updateCaptionUI();
+    }
+
+    function stepCarousel(delta) {
+      selectTape(activeTapeIndex + delta);
+    }
+
+    function showPersonaPanel(personaId, originSpec = null) {
+      readerState = "open";
+      rootEl.setAttribute("data-reader-state", "open");
+      captionBarEl?.classList.add("is-hidden");
+      cursorBadgeEl?.classList.add("hidden");
+      detailContainerEl.classList.remove("hidden");
+
+      panels.forEach((panel) => {
+        const match = panel.getAttribute("data-persona-panel") === personaId;
+        panel.classList.toggle("hidden", !match);
+        panel.classList.remove("is-entering");
+
+        const originBadge = panel.querySelector("[data-tape-origin-badge]");
+        if (originBadge) {
+          if (match && originSpec) {
+            originBadge.textContent = `PLAYING TAPE · ${originSpec.code} ${originSpec.title.toUpperCase()}`;
+            originBadge.classList.remove("hidden");
+          } else {
+            originBadge.classList.add("hidden");
+          }
+        }
+
+        if (match) {
+          void panel.offsetWidth;
+          panel.classList.add("is-entering");
+        }
+      });
+    }
+
+    function playTapeTransition(index) {
+      if (readerState !== "idle" || index < 0 || index >= N) return;
+      const spec = specs[index];
+      cursorBadgeEl?.classList.add("hidden");
+
+      if (reducedMotion) {
+        showPersonaPanel(spec.personaId, spec);
+        return;
+      }
+
+      readerState = "transitioning";
+      rootEl.setAttribute("data-reader-state", "transitioning");
+      glitchOverlayEl?.classList.add("is-active");
+
+      if (transitionTimer) clearTimeout(transitionTimer);
+      transitionTimer = setTimeout(() => {
+        glitchOverlayEl?.classList.remove("is-active");
+        showPersonaPanel(spec.personaId, spec);
+      }, 390);
+    }
+
+    function returnToCarousel() {
+      if (transitionTimer) {
+        clearTimeout(transitionTimer);
+        transitionTimer = null;
+      }
+      glitchOverlayEl?.classList.remove("is-active");
+      detailContainerEl.classList.add("hidden");
+      panels.forEach((panel) => {
+        panel.classList.add("hidden");
+        panel.classList.remove("is-entering");
+      });
+      readerState = "idle";
+      zoomProgress = 0;
+      rootEl.setAttribute("data-reader-state", "idle");
+      captionBarEl?.classList.remove("is-hidden");
+    }
+
+    // 5. 指针悬停与点击交互
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    function updateRaycastHover(clientX, clientY) {
+      if (readerState !== "idle") {
+        rootEl.style.cursor = "";
+        cursorBadgeEl?.classList.add("hidden");
+        return;
+      }
+
+      const rect = canvasEl.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+
+      const hits = raycaster.intersectObjects(sleeveMeshes, false);
+      const hitMesh = hits.length > 0 ? hits[0].object : null;
+      hoveredTapeIndex = hitMesh && typeof hitMesh.userData.tapeIndex === "number" ? hitMesh.userData.tapeIndex : -1;
+
+      if (hoveredTapeIndex >= 0) {
+        rootEl.style.cursor = "pointer";
+        if (cursorBadgeEl) {
+          cursorBadgeEl.textContent = hoveredTapeIndex === activeTapeIndex ? "[PLAY TAPE]" : "[SELECT]";
+          cursorBadgeEl.style.left = `${clientX - rect.left + 14}px`;
+          cursorBadgeEl.style.top = `${clientY - rect.top - 14}px`;
+          cursorBadgeEl.classList.remove("hidden");
+        }
+      } else {
+        rootEl.style.cursor = "";
+        cursorBadgeEl?.classList.add("hidden");
+      }
+    }
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        updateRaycastHover(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+
+    rootEl.addEventListener("mouseleave", () => {
+      hoveredTapeIndex = -1;
+      cursorBadgeEl?.classList.add("hidden");
+    });
+
+    rootEl.addEventListener("click", (e) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (!target) return;
+
+      const anchor = target.closest("[data-scroll-anchor]");
+      if (anchor) {
+        const selector = anchor.getAttribute("data-scroll-anchor");
+        const dest = selector ? document.querySelector(selector) : null;
+        if (dest) {
+          e.preventDefault();
+          dest.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return;
+      }
+
+      const personaBtn = target.closest("[data-persona-select]");
+      if (personaBtn) {
+        const id = personaBtn.getAttribute("data-persona-select") || "overview";
+        if (id === "overview") returnToCarousel();
+        else showPersonaPanel(id, null);
+        return;
+      }
+
+      if (target.closest("a, button")) return;
+
+      if (readerState === "idle") {
+        const rect = canvasEl.getBoundingClientRect();
+        ndc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        ndc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(sleeveMeshes, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object?.userData?.tapeIndex;
+          if (typeof idx === "number") {
+            if (idx === activeTapeIndex) playTapeTransition(idx);
+            else selectTape(idx);
+          }
+        }
+      }
+    });
+
+    // 触控左右滑与横向滚轮切盘
+    let touchStartX = 0;
+    let touchStartY = 0;
+    rootEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      },
+      { passive: true },
+    );
+    rootEl.addEventListener(
+      "touchend",
+      (e) => {
+        if (readerState !== "idle" || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepCarousel(dx < 0 ? 1 : -1);
+        }
+      },
+      { passive: true },
+    );
+
+    let wheelCooldownAt = 0;
+    rootEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (readerState !== "idle") return;
+        const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+        if (!horiz) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now - wheelCooldownAt < 180) return;
+        const delta = Math.abs(e.deltaX) > 4 ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) > 8) {
+          wheelCooldownAt = now;
+          stepCarousel(delta > 0 ? 1 : -1);
+        }
+      },
+      { passive: false },
+    );
+
+    prevTapeBtn?.addEventListener("click", () => stepCarousel(-1));
+    nextTapeBtn?.addEventListener("click", () => stepCarousel(1));
+    playBtn?.addEventListener("click", () => playTapeTransition(activeTapeIndex));
+
+    document.addEventListener("keydown", (e) => {
+      if (readerState === "idle") {
+        if (e.key === "ArrowLeft") stepCarousel(-1);
+        else if (e.key === "ArrowRight") stepCarousel(1);
+      } else if (e.key === "Escape") {
+        returnToCarousel();
+      }
+    });
+
+    function shortestCircularDelta(index, centerFloat, total) {
+      let d = (index - centerFloat) % total;
+      if (d > total / 2) d -= total;
+      if (d < -total / 2) d += total;
+      return d;
+    }
+
+    // 6. 渲染主循环（打开详情时自动暂停节省 GPU）
+    let lastFrameMs = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (
+        document.hidden ||
+        readerState === "open" ||
+        window.scrollY > (rootEl.clientHeight || window.innerHeight) + 80
+      ) {
+        lastFrameMs = now;
+        return;
+      }
+
+      const rawDt = Math.max(0, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      const dt = Math.min(rawDt, 0.05);
+
+      const targetDelta = shortestCircularDelta(activeTapeIndex, carouselPos, N);
+      carouselPos += targetDelta * Math.min(1, dt * 8.5);
+
+      if (readerState === "transitioning") {
+        zoomProgress = Math.min(1, zoomProgress + dt / 0.38);
+      }
+
+      const w = rootEl.clientWidth || window.innerWidth;
+      const h = rootEl.clientHeight || window.innerHeight;
+      const isMobile = w < h;
+      const radius = isMobile ? 5.2 : 6.4;
+      const stepAngle = isMobile ? 0.30 : 0.285;
+
+      for (let idx = 0; idx < N; idx += 1) {
+        const tape = tapes[idx];
+        const delta = shortestCircularDelta(idx, carouselPos, N);
+        const absDelta = Math.abs(delta);
+        const visibleRange = isMobile ? 2.6 : 3.2;
+
+        if (absDelta > visibleRange) {
+          tape.group.visible = false;
+          continue;
+        }
+        tape.group.visible = true;
+
+        const theta = delta * stepAngle;
+        const arcX = Math.sin(theta) * radius;
+        const arcZ = (Math.cos(theta) - 1) * radius * 0.65 - absDelta * 0.14;
+        const arcY = -0.14 - absDelta * absDelta * 0.055;
+
+        const isCenterFocus = absDelta < 0.32;
+        const isHovered = readerState === "idle" && idx === hoveredTapeIndex;
+        const targetLift = isHovered ? 0.10 : 0;
+        tape.hoverLift += (targetLift - tape.hoverLift) * Math.min(1, dt * 10);
+
+        // 转场时居中的磁带向前推镜，黑色磁带壳再抽出一点
+        const pushForward = isCenterFocus ? zoomProgress * 2.1 : -zoomProgress * 0.8;
+        const targetPull = isCenterFocus ? 1 + zoomProgress * 0.5 : 0;
+        tape.pullUp += (targetPull - tape.pullUp) * Math.min(1, dt * 9);
+        tape.cassetteMesh.position.y = 0.24 + tape.pullUp * 0.36;
+
+        tape.group.position.set(arcX, arcY + tape.hoverLift, arcZ + pushForward);
+        tape.group.rotation.y = -theta * 0.42;
+        tape.group.rotation.z = -theta * 0.22;
+
+        const edgeFade = Math.max(0, 1 - Math.max(0, absDelta - 1.35) / (visibleRange - 1.25));
+        const fadeOut = isCenterFocus ? 1 - zoomProgress * 0.55 : 1 - zoomProgress * 0.9;
+        const baseOpacity = (isCenterFocus ? 0.98 : 0.72) * edgeFade * fadeOut;
+        tape.sleeveFrontMat.opacity = baseOpacity;
+        tape.spineMat.opacity = baseOpacity * 0.92;
+        tape.cassetteMat.opacity = Math.min(1, baseOpacity * 1.05);
+        tape.cassetteSideMat.opacity = Math.min(1, baseOpacity * 1.05);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  }
+</script>
+
+<style>
+  .vhs-stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .vhs-forest-tint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.72) 86%, rgba(5, 7, 10, 0.92) 100%),
+      linear-gradient(180deg, rgba(8, 12, 16, 0.16) 0%, rgba(8, 12, 16, 0.22) 55%, rgba(8, 10, 14, 0.94) 94%);
+  }
+
+  .vhs-crt-scanlines {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  /* 方案 B 专属：0.4s VHS CRT 追踪与 RGB 闪烁转场层 */
+  .vhs-glitch-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(103, 232, 249, 0.08), rgba(244, 63, 94, 0.12) 60%, rgba(6, 8, 12, 0.75));
+  }
+
+  .vhs-glitch-overlay.is-active {
+    animation: vhsGlitchFlash 0.4s steps(2, end) forwards;
+  }
+
+  .vhs-glitch-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 18px;
+    background: linear-gradient(90deg, rgba(244, 63, 94, 0.35), rgba(255, 255, 255, 0.32), rgba(56, 189, 248, 0.35));
+    box-shadow: 0 0 28px rgba(103, 232, 249, 0.4);
+  }
+
+  .vhs-glitch-overlay.is-active .vhs-glitch-band {
+    animation: vhsTrackingSweep 0.38s linear forwards;
+  }
+
+  .vhs-glitch-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    color: #fff;
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(8, 12, 18, 0.72);
+    text-shadow: -2px 0 rgba(244, 63, 94, 0.8), 2px 0 rgba(56, 189, 248, 0.8);
+  }
+
+  @keyframes vhsGlitchFlash {
+    0% { opacity: 0; transform: scale(1); }
+    20% { opacity: 0.92; transform: skewX(-1.5deg) scale(1.015); }
+    55% { opacity: 0.75; transform: skewX(1deg) scale(1.03); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+
+  @keyframes vhsTrackingSweep {
+    0% { top: 8%; opacity: 0.9; }
+    100% { top: 88%; opacity: 0.2; }
+  }
+
+  .vhs-tagline {
+    position: absolute;
+    left: 50%;
+    top: 12vh;
+    transform: translateX(-50%);
+    z-index: 3;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.32s ease, transform 0.32s ease;
+  }
+
+  .vhs-stage[data-reader-state="open"] .vhs-tagline,
+  .vhs-stage[data-reader-state="transitioning"] .vhs-tagline {
+    opacity: 0;
+    transform: translate(-50%, -1.6vh);
+  }
+
+  .vhs-tagline :global(.cover-tittle) {
+    margin: 0;
+    font-size: max(16px, 1.35vw);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.72);
+  }
+
+  .vhs-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    display: block;
+    transition: opacity 0.3s ease;
+  }
+
+  .vhs-stage[data-reader-state="open"] .vhs-canvas {
+    opacity: 0;
+  }
+
+  .vhs-cursor-badge {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(12, 16, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .vhs-cursor-badge.hidden {
+    display: none;
+  }
+
+  .vhs-caption-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 78px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: rgba(12, 16, 22, 0.56);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    max-width: calc(100vw - 24px);
+  }
+
+  .vhs-caption-bar.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 10px);
+  }
+
+  .vhs-nav-arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .vhs-nav-arrow:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: scale(1.06);
+  }
+
+  .vhs-caption-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 190px;
+  }
+
+  .vhs-caption-eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+  }
+
+  .vhs-dot-sep {
+    margin: 0 5px;
+    opacity: 0.5;
+  }
+
+  .vhs-caption-title {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+
+  .vhs-play-pill {
+    margin-top: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .vhs-play-pill:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+  }
+
+  /* 方案 B 详情面板 */
+  .vhs-detail-views {
+    position: relative;
+    z-index: 6;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 16px 68px;
+    box-sizing: border-box;
+  }
+
+  .vhs-detail-views.hidden {
+    display: none;
+  }
+
+  .apple-glass {
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border-color: var(--card-border, rgba(255, 255, 255, 0.16));
+  }
+
+  .vhs-script {
+    font-family: "Brush Script MT", "Segoe Script", Georgia, serif;
+    font-style: italic;
+  }
+
+  @keyframes spatialPerspectiveEnter {
+    0% {
+      opacity: 0;
+      transform: perspective(1200px) translateZ(-90px) scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: perspective(1200px) translateZ(0px) scale(1);
+    }
+  }
+
+  .vhs-detail-panel.is-entering {
+    animation: spatialPerspectiveEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes characterFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+
+  .vhs-character-float {
+    animation: characterFloat 4.2s ease-in-out infinite;
+  }
+
+  @media (max-width: 760px) {
+    .vhs-stage {
+      height: 100dvh;
+    }
+
+    .vhs-tagline {
+      top: 10vh;
+    }
+
+    .vhs-tagline :global(.cover-tittle) {
+      font-size: 18px;
+      letter-spacing: 0.12em;
+    }
+
+    .vhs-caption-bar {
+      bottom: 68px;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+
+    .vhs-caption-center {
+      min-width: 165px;
+    }
+
+    .vhs-caption-title {
+      font-size: 19px;
+    }
+
+    .vhs-detail-views {
+      padding: 24px 14px 58px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vhs-glitch-overlay.is-active,
+    .vhs-glitch-overlay.is-active .vhs-glitch-band,
+    .vhs-detail-panel.is-entering,
+    .vhs-character-float {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
