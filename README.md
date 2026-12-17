@@ -28,21 +28,29 @@
 git clone https://github.com/Devinyy/homepage.git
 
 # 2. 安装依赖
-yarn install
+pnpm install --frozen-lockfile
 
 # 3. 启动开发服务器
-yarn dev
+pnpm dev
 ```
 
 ### 构建与部署
 
 ```bash
+# 类型检查与回归测试
+pnpm exec astro check
+node --test tests/*.mjs
+
 # 构建生产版本
-yarn build
+pnpm build
 
 # 本地预览构建结果
-yarn preview
+pnpm preview
 ```
+
+### 开发与发布规范
+
+本项目采用 `master` 主干发布模型，每次新需求从 `master` 拉取 `feature/*` 分支，线上热修从 `master` 拉取 `hotfix/*` 分支，完成后通过 Pull Request 合入 `master` 并删除原分支（已开启合并自动删除源分支）。完整流程请参见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 📄 目录结构
 
