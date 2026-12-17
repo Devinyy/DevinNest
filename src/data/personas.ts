@@ -15,6 +15,7 @@ export interface PersonaItem {
   avatarAlt: string;
   cardBg: string;
   stageTint: string;
+  glowColor: string;
   textColor: string;
   mutedColor: string;
   accent: string;
@@ -39,14 +40,16 @@ export const HERO_PERSONAS: PersonaItem[] = [
     secondaryHref: "#latest-articles",
     avatar: "/images/personas/explorer.webp",
     avatarAlt: "Devin 探索维度 3D 潮玩形象",
-    cardBg: "linear-gradient(155deg, #1b241f 0%, #0e1411 100%)",
+    cardBg:
+      "radial-gradient(circle at 50% 38%, rgba(251, 191, 36, 0.14), transparent 60%), linear-gradient(160deg, rgba(28, 39, 33, 0.96) 0%, rgba(13, 19, 16, 0.98) 100%)",
     stageTint:
-      "radial-gradient(circle at 72% 45%, rgba(251, 191, 36, 0.22), transparent 52%), linear-gradient(135deg, rgba(16, 28, 22, 0.90) 0%, rgba(10, 14, 13, 0.94) 65%, rgba(28, 24, 16, 0.92) 100%)",
+      "radial-gradient(circle at 74% 46%, rgba(251, 191, 36, 0.20), transparent 52%), linear-gradient(135deg, rgba(18, 29, 24, 0.88) 0%, rgba(11, 15, 14, 0.92) 65%, rgba(28, 24, 16, 0.90) 100%)",
+    glowColor: "rgba(251, 191, 36, 0.22)",
     textColor: "#f5f5f4",
     mutedColor: "rgba(245, 245, 244, 0.78)",
     accent: "#fbbf24",
-    borderColor: "rgba(251, 191, 36, 0.36)",
-    pillBg: "rgba(251, 191, 36, 0.16)",
+    borderColor: "rgba(251, 191, 36, 0.28)",
+    pillBg: "rgba(251, 191, 36, 0.14)",
   },
   {
     id: "builder",
@@ -63,14 +66,16 @@ export const HERO_PERSONAS: PersonaItem[] = [
     secondaryHref: "https://github.com/Devinyy",
     avatar: "/images/personas/builder.webp",
     avatarAlt: "Devin 造物维度 3D 潮玩形象",
-    cardBg: "linear-gradient(155deg, #1d4ed8 0%, #172554 100%)",
+    cardBg:
+      "radial-gradient(circle at 50% 38%, rgba(103, 232, 249, 0.16), transparent 60%), linear-gradient(160deg, rgba(28, 59, 138, 0.96) 0%, rgba(16, 30, 74, 0.98) 100%)",
     stageTint:
-      "radial-gradient(circle at 72% 45%, rgba(103, 232, 249, 0.24), transparent 52%), linear-gradient(135deg, rgba(20, 48, 132, 0.90) 0%, rgba(13, 29, 82, 0.95) 65%, rgba(24, 52, 138, 0.92) 100%)",
-    textColor: "#ffffff",
-    mutedColor: "rgba(255, 255, 255, 0.80)",
+      "radial-gradient(circle at 74% 46%, rgba(103, 232, 249, 0.20), transparent 52%), linear-gradient(135deg, rgba(20, 44, 112, 0.88) 0%, rgba(12, 24, 64, 0.93) 65%, rgba(20, 48, 118, 0.90) 100%)",
+    glowColor: "rgba(103, 232, 249, 0.24)",
+    textColor: "#f8fafc",
+    mutedColor: "rgba(241, 245, 249, 0.80)",
     accent: "#67e8f9",
-    borderColor: "rgba(103, 232, 249, 0.42)",
-    pillBg: "rgba(103, 232, 249, 0.18)",
+    borderColor: "rgba(103, 232, 249, 0.30)",
+    pillBg: "rgba(103, 232, 249, 0.15)",
   },
   {
     id: "creator",
@@ -87,14 +92,16 @@ export const HERO_PERSONAS: PersonaItem[] = [
     secondaryHref: "#diary-cards-section",
     avatar: "/images/personas/creator.webp",
     avatarAlt: "Devin 创作维度 3D 潮玩形象",
-    cardBg: "linear-gradient(155deg, #f5f0e8 0%, #e5dccd 100%)",
+    cardBg:
+      "radial-gradient(circle at 50% 38%, rgba(217, 119, 6, 0.12), transparent 60%), linear-gradient(160deg, rgba(235, 228, 217, 0.97) 0%, rgba(217, 207, 192, 0.98) 100%)",
     stageTint:
-      "radial-gradient(circle at 72% 45%, rgba(217, 119, 6, 0.16), transparent 52%), linear-gradient(135deg, rgba(244, 239, 230, 0.94) 0%, rgba(232, 223, 208, 0.96) 100%)",
+      "radial-gradient(circle at 74% 46%, rgba(217, 119, 6, 0.14), transparent 52%), linear-gradient(135deg, rgba(236, 229, 218, 0.92) 0%, rgba(221, 211, 196, 0.95) 100%)",
+    glowColor: "rgba(245, 158, 11, 0.20)",
     textColor: "#1f1d1a",
     mutedColor: "rgba(31, 29, 26, 0.74)",
     accent: "#b45309",
-    borderColor: "rgba(31, 29, 26, 0.16)",
-    pillBg: "rgba(180, 83, 9, 0.12)",
+    borderColor: "rgba(31, 29, 26, 0.14)",
+    pillBg: "rgba(180, 83, 9, 0.11)",
     isLightCard: true,
   },
   {
@@ -110,13 +117,15 @@ export const HERO_PERSONAS: PersonaItem[] = [
     ctaHref: "/cocktail",
     avatar: "/images/personas/mixologist.webp",
     avatarAlt: "Devin 微醺维度 3D 潮玩形象",
-    cardBg: "linear-gradient(155deg, #7f1d1d 0%, #450a0a 100%)",
+    cardBg:
+      "radial-gradient(circle at 50% 38%, rgba(249, 168, 212, 0.15), transparent 60%), linear-gradient(160deg, rgba(108, 26, 34, 0.96) 0%, rgba(58, 12, 18, 0.98) 100%)",
     stageTint:
-      "radial-gradient(circle at 72% 45%, rgba(249, 168, 212, 0.22), transparent 52%), linear-gradient(135deg, rgba(105, 20, 29, 0.91) 0%, rgba(56, 8, 14, 0.95) 65%, rgba(86, 16, 34, 0.92) 100%)",
+      "radial-gradient(circle at 74% 46%, rgba(249, 168, 212, 0.20), transparent 52%), linear-gradient(135deg, rgba(96, 22, 30, 0.89) 0%, rgba(50, 10, 16, 0.94) 65%, rgba(78, 16, 30, 0.91) 100%)",
+    glowColor: "rgba(249, 168, 212, 0.22)",
     textColor: "#fff7ed",
     mutedColor: "rgba(255, 247, 237, 0.80)",
     accent: "#f9a8d4",
-    borderColor: "rgba(249, 168, 212, 0.36)",
-    pillBg: "rgba(249, 168, 212, 0.18)",
+    borderColor: "rgba(249, 168, 212, 0.28)",
+    pillBg: "rgba(249, 168, 212, 0.16)",
   },
 ];
