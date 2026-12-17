@@ -7,7 +7,7 @@ import { HERO_PERSONAS } from "../data/personas";
   class="hero-personas relative z-10 w-full flex-1 flex flex-col justify-between px-4 sm:px-8 lg:px-12 pt-4 pb-16 md:pb-20"
   data-active-persona="overview"
 >
-  <!-- 森林氛围融合层：让森林剪影自然透出，同时随悬停/选中状态柔光呼应 -->
+  <!-- 晨雾森林氛围融合层：保留上半部分透亮晨雾，仅在底部自然渐隐衔接 Bento 区 -->
   <div id="heroThemeTint" class="hero-theme-tint" aria-hidden="true"></div>
   <div id="heroAmbientGlow" class="hero-ambient-glow" aria-hidden="true"></div>
 
@@ -19,17 +19,17 @@ import { HERO_PERSONAS } from "../data/personas";
         alt="Devin's Nest"
         width="32"
         height="32"
-        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/25 object-cover shadow"
+        class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/25 object-cover shadow-md"
       />
-      <span class="text-sm sm:text-base font-semibold tracking-wide text-white drop-shadow">
+      <span class="text-sm sm:text-base font-semibold tracking-wide text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.65)]">
         Devin's Nest
       </span>
     </div>
 
-    <!-- 维度切换胶囊 -->
+    <!-- Apple 风格磨砂维度切换胶囊 -->
     <div
       id="heroPersonaPills"
-      class="flex items-center gap-1 overflow-x-auto max-w-full scrollbar-hide rounded-full bg-black/35 backdrop-blur-md p-1 border border-white/15 self-start sm:self-auto"
+      class="flex items-center gap-1 overflow-x-auto max-w-full scrollbar-hide rounded-full bg-black/25 backdrop-blur-xl p-1 border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.22)] self-start sm:self-auto"
       role="tablist"
       aria-label="个人侧面维度切换"
     >
@@ -59,12 +59,12 @@ import { HERO_PERSONAS } from "../data/personas";
     </div>
   </div>
 
-  <!-- 视图 A：桌面扇形四卡 + 手机 2x2 精致网格 -->
+  <!-- 视图 A：桌面扇形四卡 + 手机 2x2 磨砂玻璃网格 -->
   <div
     id="heroOverviewView"
     class="relative z-20 flex-1 flex flex-col items-center justify-center py-3 md:py-4"
   >
-    <div class="text-center max-w-2xl mx-auto mb-4 md:mb-6 px-2">
+    <div class="text-center max-w-2xl mx-auto mb-5 md:mb-8 px-2">
       <slot name="headline">
         <p
           class="cover-tittle font-semibold tracking-wide leading-snug"
@@ -75,7 +75,7 @@ import { HERO_PERSONAS } from "../data/personas";
       </slot>
     </div>
 
-    <!-- 卡片舞台：移动端 2x2 一次看全四个侧面；桌面端 Orbital 扇形展开 -->
+    <!-- 卡片舞台：移动端 2x2；桌面端 Orbital 扇形展开 -->
     <div
       class="fan-stage w-full max-w-5xl mx-auto grid grid-cols-2 gap-3 md:block md:h-[345px] lg:h-[365px] relative"
     >
@@ -86,19 +86,19 @@ import { HERO_PERSONAS } from "../data/personas";
             data-idx={idx}
             data-persona-select={persona.id}
             data-glow={persona.glowColor}
-            style={`background: ${persona.cardBg}; color: ${persona.textColor}; border-color: ${persona.borderColor};`}
-            class="fan-card group w-full h-[178px] sm:h-[210px] md:w-[216px] md:h-[305px] lg:w-[232px] lg:h-[325px] rounded-2xl border p-3 sm:p-4 md:p-5 text-left relative overflow-hidden flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            style={`background: ${persona.cardBg}; color: ${persona.textColor}; --card-border: ${persona.borderColor}; --card-hover-border: ${persona.hoverBorder};`}
+            class="fan-card apple-glass group w-full h-[178px] sm:h-[210px] md:w-[216px] md:h-[305px] lg:w-[232px] lg:h-[325px] rounded-3xl border p-3 sm:p-4 md:p-5 text-left relative overflow-hidden flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
-            <!-- 顶栏标签 -->
+            <!-- 顶栏细微彩色角标 -->
             <div class="relative z-10 flex items-center justify-between gap-1.5">
               <span
-                class="text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full font-medium tracking-wide truncate"
+                class="text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full font-medium tracking-wide truncate border border-white/10"
                 style={`background: ${persona.pillBg}; color: ${persona.accent};`}
               >
                 {persona.index} · {persona.en}
               </span>
               <span
-                class="text-xs opacity-65 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
+                class="text-xs text-white/55 group-hover:text-white/95 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
                 aria-hidden="true"
               >
                 ↗
@@ -114,18 +114,15 @@ import { HERO_PERSONAS } from "../data/personas";
                 height="220"
                 loading="eager"
                 decoding="async"
-                class="h-[92px] sm:h-[115px] md:h-[172px] lg:h-[188px] w-auto object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.42)] transition-transform duration-500 group-hover:scale-105 group-hover:-translate-y-1"
+                class="h-[92px] sm:h-[115px] md:h-[172px] lg:h-[188px] w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:scale-105 group-hover:-translate-y-1"
               />
             </div>
 
-            <!-- 底部身份标题（去掉易被重叠裁切的右侧文字，保持中英排版干净） -->
-            <div
-              class="relative z-10 pt-1.5 md:pt-2 border-t flex items-baseline gap-1.5"
-              style={`border-color: ${persona.borderColor};`}
-            >
-              <span class="text-base sm:text-lg md:text-2xl font-bold tracking-tight">{persona.zh}</span>
+            <!-- 底部统一白字标题 + 细微角标色英文 -->
+            <div class="relative z-10 pt-1.5 md:pt-2 border-t border-white/12 flex items-baseline gap-1.5">
+              <span class="text-base sm:text-lg md:text-2xl font-bold tracking-tight text-white/95">{persona.zh}</span>
               <span
-                class="hero-script text-xs sm:text-sm md:text-base opacity-85 truncate"
+                class="hero-script text-xs sm:text-sm md:text-base opacity-90 truncate"
                 style={`color: ${persona.accent};`}
               >
                 {persona.en}
@@ -137,17 +134,16 @@ import { HERO_PERSONAS } from "../data/personas";
     </div>
   </div>
 
-  <!-- 视图 B：单身份空间透视展开态（Spatial Perspective） -->
+  <!-- 视图 B：单身份空间透视展开态（统一 Apple Dark Glass） -->
   <div id="heroDetailViews" class="relative z-20 flex-1 flex items-center justify-center hidden py-2">
     {
       HERO_PERSONAS.map((persona) => (
         <section
           data-persona-panel={persona.id}
           data-stage-tint={persona.stageTint}
-          data-light={persona.isLightCard ? "true" : "false"}
           aria-label={`${persona.zh} ${persona.en}`}
-          class="persona-detail-panel hidden w-full max-w-5xl mx-auto rounded-3xl border px-4 py-4 sm:px-8 sm:py-7 md:px-10 md:py-9 backdrop-blur-md shadow-2xl"
-          style={`background: ${persona.stageTint}; color: ${persona.textColor}; border-color: ${persona.borderColor};`}
+          class="persona-detail-panel apple-glass hidden w-full max-w-5xl mx-auto rounded-3xl border px-4 py-4 sm:px-8 sm:py-7 md:px-10 md:py-9 shadow-2xl"
+          style={`background: ${persona.stageTint}; color: ${persona.textColor}; --card-border: ${persona.borderColor}; --card-hover-border: ${persona.hoverBorder};`}
         >
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-center">
             <!-- 左侧文案与入口 -->
@@ -156,16 +152,12 @@ import { HERO_PERSONAS } from "../data/personas";
                 <button
                   type="button"
                   data-persona-select="overview"
-                  class={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
-                    persona.isLightCard
-                      ? "bg-black/10 hover:bg-black/15 border-black/15 text-neutral-900"
-                      : "bg-white/10 hover:bg-white/20 border-white/20 text-white"
-                  }`}
+                  class="px-3 py-1 rounded-full text-xs border border-white/20 bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
                 >
                   ← 返回四维卡片
                 </button>
                 <span
-                  class="text-xs px-2.5 py-1 rounded-full font-medium"
+                  class="text-xs px-2.5 py-1 rounded-full font-medium border border-white/10"
                   style={`background: ${persona.pillBg}; color: ${persona.accent};`}
                 >
                   {persona.index} · {persona.badge}
@@ -176,7 +168,7 @@ import { HERO_PERSONAS } from "../data/personas";
                 <div class="hero-script text-xl sm:text-3xl leading-none" style={`color: ${persona.accent};`}>
                   {persona.en}
                 </div>
-                <h2 class="text-xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight mt-1 leading-tight">
+                <h2 class="text-xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight mt-1 leading-tight text-white">
                   {persona.zh} · {persona.headline}
                 </h2>
               </div>
@@ -187,10 +179,7 @@ import { HERO_PERSONAS } from "../data/personas";
 
               <div class="hidden sm:flex flex-wrap gap-2">
                 {persona.highlights.map((item) => (
-                  <span
-                    class="text-xs px-2.5 py-1 rounded-xl border"
-                    style={`border-color: ${persona.borderColor}; background: ${persona.pillBg};`}
-                  >
+                  <span class="text-xs px-2.5 py-1 rounded-xl border border-white/12 bg-white/8 text-white/85">
                     {item}
                   </span>
                 ))}
@@ -201,7 +190,7 @@ import { HERO_PERSONAS } from "../data/personas";
                   href={persona.ctaHref}
                   data-hero-anchor={persona.ctaHref.startsWith("#") ? persona.ctaHref : undefined}
                   class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg transition hover:scale-[1.03]"
-                  style={`background: ${persona.accent}; color: #111827;`}
+                  style={`background: ${persona.accent}; color: #0f172a;`}
                 >
                   {persona.ctaText}
                 </a>
@@ -211,11 +200,7 @@ import { HERO_PERSONAS } from "../data/personas";
                     target={persona.secondaryHref.startsWith("http") ? "_blank" : undefined}
                     rel={persona.secondaryHref.startsWith("http") ? "noreferrer" : undefined}
                     data-hero-anchor={persona.secondaryHref.startsWith("#") ? persona.secondaryHref : undefined}
-                    class={`inline-flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm border transition ${
-                      persona.isLightCard
-                        ? "border-black/20 text-neutral-900 hover:bg-black/5"
-                        : "border-white/25 text-white hover:bg-white/10"
-                    }`}
+                    class="inline-flex items-center gap-1 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm border border-white/25 text-white hover:bg-white/10 transition"
                   >
                     {persona.secondaryText}
                   </a>
@@ -226,14 +211,14 @@ import { HERO_PERSONAS } from "../data/personas";
             <!-- 右侧透明底 3D 潮玩主形象 -->
             <div class="md:col-span-5 relative flex items-center justify-center min-h-[155px] sm:min-h-[240px] md:min-h-[320px]">
               <div
-                class="hero-script select-none pointer-events-none opacity-20 absolute top-0 right-1 text-4xl sm:text-6xl lg:text-7xl"
+                class="hero-script select-none pointer-events-none opacity-22 absolute top-0 right-1 text-4xl sm:text-6xl lg:text-7xl"
                 style={`color: ${persona.accent};`}
                 aria-hidden="true"
               >
                 {persona.en}
               </div>
               <div
-                class="absolute w-36 h-36 sm:w-56 sm:h-56 rounded-full blur-3xl opacity-35 pointer-events-none"
+                class="absolute w-36 h-36 sm:w-56 sm:h-56 rounded-full blur-3xl opacity-30 pointer-events-none"
                 style={`background: ${persona.accent};`}
                 aria-hidden="true"
               ></div>
@@ -244,7 +229,7 @@ import { HERO_PERSONAS } from "../data/personas";
                 height="680"
                 loading="eager"
                 decoding="async"
-                class="hero-character-float relative z-10 max-h-[155px] sm:max-h-[250px] md:max-h-[330px] w-auto object-contain drop-shadow-[0_22px_34px_rgba(0,0,0,0.48)]"
+                class="hero-character-float relative z-10 max-h-[155px] sm:max-h-[250px] md:max-h-[330px] w-auto object-contain drop-shadow-[0_22px_36px_rgba(0,0,0,0.55)]"
               />
             </div>
           </div>
@@ -260,26 +245,38 @@ import { HERO_PERSONAS } from "../data/personas";
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    /* 让森林封面呼吸透出，只在顶部/底部自然压暗与衔接 Bento 区域 */
+    /* 保留原森林上半部分透亮晨雾感，仅做轻微可读性压暗，并在底部自然融入深色主体 */
     background:
-      radial-gradient(ellipse 75% 60% at 50% 48%, rgba(12, 22, 18, 0.34) 0%, rgba(10, 14, 18, 0.72) 72%, rgba(12, 14, 19, 0.94) 100%),
-      linear-gradient(180deg, rgba(8, 12, 14, 0.56) 0%, rgba(8, 14, 12, 0.28) 45%, rgba(10, 12, 16, 0.88) 100%);
+      linear-gradient(
+        180deg,
+        rgba(8, 12, 16, 0.24) 0%,
+        rgba(10, 14, 18, 0.08) 38%,
+        rgba(10, 14, 18, 0.22) 68%,
+        rgba(9, 11, 15, 0.78) 90%,
+        rgba(9, 11, 15, 0.96) 100%
+      );
   }
 
   .hero-ambient-glow {
     position: absolute;
     left: 50%;
-    top: 56%;
-    width: min(82vw, 760px);
-    height: 360px;
+    top: 58%;
+    width: min(76vw, 720px);
+    height: 300px;
     transform: translate(-50%, -50%);
     z-index: 2;
     pointer-events: none;
     border-radius: 9999px;
-    filter: blur(72px);
-    opacity: 0.75;
-    background: var(--hero-hover-glow, rgba(56, 189, 248, 0.14));
+    filter: blur(78px);
+    opacity: 0.55;
+    background: var(--hero-hover-glow, rgba(148, 163, 184, 0.10));
     transition: background 0.45s ease, opacity 0.45s ease;
+  }
+
+  .apple-glass {
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border-color: var(--card-border, rgba(255, 255, 255, 0.14));
   }
 
   .hero-script {
@@ -288,17 +285,17 @@ import { HERO_PERSONAS } from "../data/personas";
   }
 
   .persona-pill {
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.80);
   }
   .persona-pill:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
   }
   .persona-pill.is-active {
-    background: #ffffff;
+    background: rgba(255, 255, 255, 0.94);
     color: #111827;
     font-weight: 600;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
   }
 
   .fan-stage {
@@ -308,13 +305,19 @@ import { HERO_PERSONAS } from "../data/personas";
   .fan-card {
     transform-origin: bottom center;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 18px 36px rgba(0, 0, 0, 0.42);
+      inset 0 1px 0 rgba(255, 255, 255, 0.20),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+      0 22px 44px -12px rgba(0, 0, 0, 0.52);
     transition:
       transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      filter 0.35s ease;
+      border-color 0.35s ease;
     will-change: transform;
+  }
+
+  .fan-card:hover,
+  .fan-card:focus-visible {
+    border-color: var(--card-hover-border, rgba(255, 255, 255, 0.34));
   }
 
   /* 桌面端：Orbital 扇形弧线排布 + 空间透视悬停 */
@@ -365,8 +368,8 @@ import { HERO_PERSONAS } from "../data/personas";
     .fan-card:focus-visible {
       z-index: 60 !important;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        0 28px 54px rgba(0, 0, 0, 0.56);
+        inset 0 1px 0 rgba(255, 255, 255, 0.30),
+        0 30px 60px -12px rgba(0, 0, 0, 0.65);
     }
     .fan-card[data-idx="0"]:hover,
     .fan-card[data-idx="0"]:focus-visible {

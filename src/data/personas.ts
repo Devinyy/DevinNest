@@ -16,12 +16,12 @@ export interface PersonaItem {
   cardBg: string;
   stageTint: string;
   glowColor: string;
+  hoverBorder: string;
   textColor: string;
   mutedColor: string;
   accent: string;
   borderColor: string;
   pillBg: string;
-  isLightCard?: boolean;
 }
 
 export const HERO_PERSONAS: PersonaItem[] = [
@@ -41,14 +41,15 @@ export const HERO_PERSONAS: PersonaItem[] = [
     avatar: "/images/personas/explorer.webp",
     avatarAlt: "Devin 探索维度 3D 潮玩形象",
     cardBg:
-      "radial-gradient(circle at 50% 38%, rgba(251, 191, 36, 0.14), transparent 60%), linear-gradient(160deg, rgba(28, 39, 33, 0.96) 0%, rgba(13, 19, 16, 0.98) 100%)",
+      "radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.12), transparent 62%), rgba(16, 20, 24, 0.48)",
     stageTint:
-      "radial-gradient(circle at 74% 46%, rgba(251, 191, 36, 0.20), transparent 52%), linear-gradient(135deg, rgba(18, 29, 24, 0.88) 0%, rgba(11, 15, 14, 0.92) 65%, rgba(28, 24, 16, 0.90) 100%)",
+      "radial-gradient(circle at 75% 48%, rgba(251, 191, 36, 0.16), transparent 54%), rgba(15, 19, 24, 0.62)",
     glowColor: "rgba(251, 191, 36, 0.22)",
-    textColor: "#f5f5f4",
-    mutedColor: "rgba(245, 245, 244, 0.78)",
+    hoverBorder: "rgba(251, 191, 36, 0.48)",
+    textColor: "#f5f5f7",
+    mutedColor: "rgba(245, 245, 247, 0.74)",
     accent: "#fbbf24",
-    borderColor: "rgba(251, 191, 36, 0.28)",
+    borderColor: "rgba(255, 255, 255, 0.14)",
     pillBg: "rgba(251, 191, 36, 0.14)",
   },
   {
@@ -67,15 +68,16 @@ export const HERO_PERSONAS: PersonaItem[] = [
     avatar: "/images/personas/builder.webp",
     avatarAlt: "Devin 造物维度 3D 潮玩形象",
     cardBg:
-      "radial-gradient(circle at 50% 38%, rgba(103, 232, 249, 0.16), transparent 60%), linear-gradient(160deg, rgba(28, 59, 138, 0.96) 0%, rgba(16, 30, 74, 0.98) 100%)",
+      "radial-gradient(circle at 50% 42%, rgba(103, 232, 249, 0.12), transparent 62%), rgba(16, 20, 24, 0.48)",
     stageTint:
-      "radial-gradient(circle at 74% 46%, rgba(103, 232, 249, 0.20), transparent 52%), linear-gradient(135deg, rgba(20, 44, 112, 0.88) 0%, rgba(12, 24, 64, 0.93) 65%, rgba(20, 48, 118, 0.90) 100%)",
-    glowColor: "rgba(103, 232, 249, 0.24)",
-    textColor: "#f8fafc",
-    mutedColor: "rgba(241, 245, 249, 0.80)",
+      "radial-gradient(circle at 75% 48%, rgba(103, 232, 249, 0.16), transparent 54%), rgba(15, 19, 24, 0.62)",
+    glowColor: "rgba(103, 232, 249, 0.22)",
+    hoverBorder: "rgba(103, 232, 249, 0.48)",
+    textColor: "#f5f5f7",
+    mutedColor: "rgba(245, 245, 247, 0.74)",
     accent: "#67e8f9",
-    borderColor: "rgba(103, 232, 249, 0.30)",
-    pillBg: "rgba(103, 232, 249, 0.15)",
+    borderColor: "rgba(255, 255, 255, 0.14)",
+    pillBg: "rgba(103, 232, 249, 0.14)",
   },
   {
     id: "creator",
@@ -93,16 +95,16 @@ export const HERO_PERSONAS: PersonaItem[] = [
     avatar: "/images/personas/creator.webp",
     avatarAlt: "Devin 创作维度 3D 潮玩形象",
     cardBg:
-      "radial-gradient(circle at 50% 38%, rgba(217, 119, 6, 0.12), transparent 60%), linear-gradient(160deg, rgba(235, 228, 217, 0.97) 0%, rgba(217, 207, 192, 0.98) 100%)",
+      "radial-gradient(circle at 50% 42%, rgba(251, 146, 60, 0.12), transparent 62%), rgba(16, 20, 24, 0.48)",
     stageTint:
-      "radial-gradient(circle at 74% 46%, rgba(217, 119, 6, 0.14), transparent 52%), linear-gradient(135deg, rgba(236, 229, 218, 0.92) 0%, rgba(221, 211, 196, 0.95) 100%)",
-    glowColor: "rgba(245, 158, 11, 0.20)",
-    textColor: "#1f1d1a",
-    mutedColor: "rgba(31, 29, 26, 0.74)",
-    accent: "#b45309",
-    borderColor: "rgba(31, 29, 26, 0.14)",
-    pillBg: "rgba(180, 83, 9, 0.11)",
-    isLightCard: true,
+      "radial-gradient(circle at 75% 48%, rgba(251, 146, 60, 0.16), transparent 54%), rgba(15, 19, 24, 0.62)",
+    glowColor: "rgba(251, 146, 60, 0.22)",
+    hoverBorder: "rgba(251, 146, 60, 0.48)",
+    textColor: "#f5f5f7",
+    mutedColor: "rgba(245, 245, 247, 0.74)",
+    accent: "#fdba74",
+    borderColor: "rgba(255, 255, 255, 0.14)",
+    pillBg: "rgba(251, 146, 60, 0.14)",
   },
   {
     id: "mixologist",
@@ -118,14 +120,15 @@ export const HERO_PERSONAS: PersonaItem[] = [
     avatar: "/images/personas/mixologist.webp",
     avatarAlt: "Devin 微醺维度 3D 潮玩形象",
     cardBg:
-      "radial-gradient(circle at 50% 38%, rgba(249, 168, 212, 0.15), transparent 60%), linear-gradient(160deg, rgba(108, 26, 34, 0.96) 0%, rgba(58, 12, 18, 0.98) 100%)",
+      "radial-gradient(circle at 50% 42%, rgba(244, 114, 182, 0.12), transparent 62%), rgba(16, 20, 24, 0.48)",
     stageTint:
-      "radial-gradient(circle at 74% 46%, rgba(249, 168, 212, 0.20), transparent 52%), linear-gradient(135deg, rgba(96, 22, 30, 0.89) 0%, rgba(50, 10, 16, 0.94) 65%, rgba(78, 16, 30, 0.91) 100%)",
-    glowColor: "rgba(249, 168, 212, 0.22)",
-    textColor: "#fff7ed",
-    mutedColor: "rgba(255, 247, 237, 0.80)",
+      "radial-gradient(circle at 75% 48%, rgba(244, 114, 182, 0.16), transparent 54%), rgba(15, 19, 24, 0.62)",
+    glowColor: "rgba(244, 114, 182, 0.22)",
+    hoverBorder: "rgba(244, 114, 182, 0.48)",
+    textColor: "#f5f5f7",
+    mutedColor: "rgba(245, 245, 247, 0.74)",
     accent: "#f9a8d4",
-    borderColor: "rgba(249, 168, 212, 0.28)",
-    pillBg: "rgba(249, 168, 212, 0.16)",
+    borderColor: "rgba(255, 255, 255, 0.14)",
+    pillBg: "rgba(244, 114, 182, 0.14)",
   },
 ];
