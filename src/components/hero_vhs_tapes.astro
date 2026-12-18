@@ -123,6 +123,37 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       </div>
     </section>
 
+    <!-- 屏幕级 CRT 凸透镜桶形畸变 SVG 滤镜（统一作用于整块频道显示画面，而非单张卡片） -->
+    <svg class="vhs-svg-defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <filter
+          id="vhsScreenBarrelFilter"
+          x="-2%"
+          y="-2%"
+          width="104%"
+          height="104%"
+          color-interpolation-filters="sRGB"
+        >
+          <feImage
+            id="vhsBarrelMapImg"
+            result="barrelMap"
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="barrelMap"
+            scale="38"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+
     <!-- Arc 风格横滑录像带播放频道视图（点击 [PLAY TAPE] 后雪花转场切入） -->
     <section
       id="vhsChannelView"
@@ -133,7 +164,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       <div id="vhsChannelTrack" class="vhs-pj-track">
         <!-- Slide 1: 频道概览与主视觉展框 -->
         <article class="vhs-pj-slide vhs-pj-intro">
-          <div class="vhs-pj-intro-copy vhs-pj-lens-node">
+          <div class="vhs-pj-intro-copy">
             <dl class="vhs-pj-meta">
               <div class="vhs-pj-meta-group">
                 <dt>[CHANNEL]</dt>
@@ -175,7 +206,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           <button
             type="button"
             id="vhsChHeroMedia"
-            class="vhs-pj-media-card vhs-pj-lens-node"
+            class="vhs-pj-media-card"
             data-cursor-label="[FOCUS]"
             aria-label="放大查看角色主视觉"
           >
@@ -189,13 +220,13 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
         <!-- Slide 2: 收录亮点 & 同系列磁带频道切换 -->
         <article class="vhs-pj-slide vhs-pj-details">
-          <div class="vhs-pj-details-col vhs-pj-lens-node">
+          <div class="vhs-pj-details-col">
             <p class="vhs-pj-section-kicker">[01 · TRACKLIST HIGHLIGHTS]</p>
             <h2 id="vhsChTrackHeading" class="vhs-pj-subhead">频道核心收录方向</h2>
             <div id="vhsChHighlights" class="vhs-pj-tracks-grid"></div>
           </div>
 
-          <div class="vhs-pj-details-col vhs-pj-lens-node">
+          <div class="vhs-pj-details-col">
             <p class="vhs-pj-section-kicker">[02 · RELATED TAPES IN SERIES]</p>
             <h2 class="vhs-pj-subhead">同系列精选录像带</h2>
             <div id="vhsChRelated" class="vhs-pj-related-list"></div>
@@ -204,7 +235,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
         <!-- Slide 3: 片尾 [NEXT TAPE] 衔接下一盘磁带 -->
         <article class="vhs-pj-slide vhs-pj-next">
-          <div class="vhs-pj-next-copy vhs-pj-lens-node">
+          <div class="vhs-pj-next-copy">
             <p class="vhs-pj-section-kicker">[NEXT TAPE]</p>
             <h2 id="vhsChNextTitle" class="vhs-pj-next-title">{initialNextTape.title}</h2>
             <p id="vhsChNextSub" class="vhs-pj-next-sub">{initialNextTape.zhTitle}</p>
@@ -214,7 +245,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           <button
             type="button"
             id="vhsChNextCard"
-            class="vhs-pj-next-card vhs-pj-lens-node"
+            class="vhs-pj-next-card"
             data-cursor-label="[PLAY TAPE]"
             aria-label="播放下一盘磁带"
           >
@@ -425,6 +456,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   const focusCaptionEl = document.getElementById("vhsFocusCaption");
   const staticGlitchEl = document.getElementById("vhsStaticGlitch");
   const snowCanvasEl = document.getElementById("vhsSnowCanvas");
+  const barrelMapImgEl = document.getElementById("vhsBarrelMapImg");
 
   if (dataEl && personasDataEl && rootEl && crtScreenEl && canvasEl) {
     const specs = JSON.parse(dataEl.textContent || "[]");
@@ -1825,17 +1857,44 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       }
     }
 
-    function applyVerticalLensCurve(el, idx, total) {
-      if (reducedMotion) return;
-      const half = Math.max(1, (total - 1) * 0.5);
-      const ny = total > 1 ? (idx - (total - 1) * 0.5) / half : 0;
-      const rx = -ny * 10.5;
-      const tz = (1 - ny * ny) * 18 - 10;
-      const sc = 1.03 - ny * ny * 0.06;
-      el.style.setProperty("--row-rx", `${rx.toFixed(2)}deg`);
-      el.style.setProperty("--row-tz", `${tz.toFixed(2)}px`);
-      el.style.setProperty("--row-sc", sc.toFixed(4));
+    // 生成整屏 CRT 球面桶形凸透镜置换贴图（对整块画面做统一曲率畸变）
+    function initScreenBarrelFilter() {
+      if (reducedMotion || !barrelMapImgEl) return;
+      const size = 512;
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = size;
+      mapCanvas.height = size;
+      const ctx = mapCanvas.getContext("2d");
+      if (!ctx) return;
+
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      const maxNorm = 0.65;
+
+      for (let py = 0; py < size; py += 1) {
+        const ny = (py / (size - 1)) * 2 - 1;
+        const ny2 = ny * ny;
+        for (let px = 0; px < size; px += 1) {
+          const nx = (px / (size - 1)) * 2 - 1;
+          const r2 = nx * nx + ny2;
+          // 中心区向外凸起放大，四角顺应显像管弧边微收：与 Three.js 凸透镜一致的整屏曲率
+          const k = 1 - r2;
+          const dx = Math.max(-1, Math.min(1, (-nx * k) / maxNorm));
+          const dy = Math.max(-1, Math.min(1, (-ny * k) / maxNorm));
+          const off = (py * size + px) * 4;
+          data[off] = Math.round(128 + dx * 127);
+          data[off + 1] = Math.round(128 + dy * 127);
+          data[off + 2] = 128;
+          data[off + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const dataUrl = mapCanvas.toDataURL("image/png");
+      barrelMapImgEl.setAttribute("href", dataUrl);
+      barrelMapImgEl.setAttributeNS("http://www.w3.org/1999/xlink", "href", dataUrl);
+      rootEl.classList.add("has-barrel-filter");
     }
+    initScreenBarrelFilter();
 
     function renderChannelContent(index) {
       const idx = wrapIndex(index);
@@ -1880,7 +1939,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         highlightEntries.forEach((entry, hIdx) => {
           const card = document.createElement("a");
           card.className = "vhs-pj-track-card";
-          applyVerticalLensCurve(card, hIdx, highlightEntries.length);
           const targetHref = entry.href || spec.href;
           configureChannelLink(card, targetHref);
           card.addEventListener("click", (e) => handleChannelAnchorClick(e, card));
@@ -1906,11 +1964,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       if (chRelatedEl) {
         chRelatedEl.replaceChildren();
         const related = specs.filter((item) => item.personaId === spec.personaId).slice(0, 5);
-        related.forEach((rel, rIdx) => {
+        related.forEach((rel) => {
           const link = document.createElement("a");
           const isCurrent = rel.code === spec.code;
           link.className = `vhs-pj-related-item${isCurrent ? " is-current" : ""}`;
-          applyVerticalLensCurve(link, rIdx, related.length);
           configureChannelLink(link, rel.href);
           link.addEventListener("click", (e) => handleChannelAnchorClick(e, link));
 
@@ -1948,52 +2005,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       channelCurrentX = 0;
       if (channelTrackEl) channelTrackEl.style.transform = "translate3d(0px, 0px, 0px)";
       syncTimelineTicks();
-      updateChannelLensCurvature();
-    }
-
-    const channelLensNodes = Array.from(channelTrackEl?.querySelectorAll(".vhs-pj-lens-node") || []);
-
-    function updateChannelLensCurvature() {
-      if (!channelViewEl || !channelTrackEl || channelLensNodes.length === 0) return;
-      if (reducedMotion || readerState === "idle") {
-        channelLensNodes.forEach((node) => {
-          node.style.removeProperty("--lens-ry");
-          node.style.removeProperty("--lens-rz");
-          node.style.removeProperty("--lens-ty");
-          node.style.removeProperty("--lens-tz");
-          node.style.removeProperty("--lens-sc");
-          node.style.opacity = "";
-        });
-        return;
-      }
-
-      const vw = channelViewEl.clientWidth || window.innerWidth;
-      const halfSpan = Math.max(260, vw * 0.54);
-      const viewCenter = vw * 0.5;
-
-      channelLensNodes.forEach((node) => {
-        const slideEl = node.closest(".vhs-pj-slide");
-        const offsetX =
-          slideEl instanceof HTMLElement && node.offsetParent === slideEl
-            ? slideEl.offsetLeft + node.offsetLeft
-            : node.offsetLeft;
-        const nodeCenterX = offsetX + node.offsetWidth * 0.5 - channelCurrentX;
-        const nx = Math.max(-1.35, Math.min(1.35, (nodeCenterX - viewCenter) / halfSpan));
-        const nx2 = nx * nx;
-        const ry = -nx * 26;
-        const rz = -nx * 5.2;
-        const ty = nx2 * 42;
-        const tz = (1 - Math.min(1, nx2)) * 54;
-        const sc = 1.055 - Math.min(0.18, nx2 * 0.14);
-        const op = Math.max(0.38, 1 - Math.max(0, Math.abs(nx) - 0.65) * 0.72);
-
-        node.style.setProperty("--lens-ry", `${ry.toFixed(2)}deg`);
-        node.style.setProperty("--lens-rz", `${rz.toFixed(2)}deg`);
-        node.style.setProperty("--lens-ty", `${ty.toFixed(2)}px`);
-        node.style.setProperty("--lens-tz", `${tz.toFixed(2)}px`);
-        node.style.setProperty("--lens-sc", sc.toFixed(4));
-        node.style.opacity = op.toFixed(3);
-      });
     }
 
     function openFocusModal() {
@@ -2031,7 +2042,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           readerState = "open";
           rootEl.setAttribute("data-reader-state", "open");
           syncTimelineTicks();
-          updateChannelLensCurvature();
         },
         () => {
           readerState = "open";
@@ -2443,14 +2453,13 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         cursorBadgeEl.style.transform = `translate3d(${curBadgeX.toFixed(1)}px, ${curBadgeY.toFixed(1)}px, 0)`;
       }
 
-      // 频道播放态：横滑阻尼更新 + 时间轴刻度点亮 + CRT 凸透镜球面畸变弯曲
+      // 频道播放态：横滑阻尼更新 + 时间轴刻度点亮
       if (readerState === "open" && channelTrackEl) {
         const maxScroll = getChannelMaxScroll();
         channelTargetX = Math.max(0, Math.min(maxScroll, channelTargetX));
         channelCurrentX += (channelTargetX - channelCurrentX) * Math.min(1, dt * (isChannelDragging ? 20 : 10));
         channelTrackEl.style.transform = `translate3d(${(-channelCurrentX).toFixed(2)}px, 0px, 0px)`;
         syncTimelineTicks();
-        updateChannelLensCurvature();
       }
 
       // 转盘位置：拖拽中即时紧跟，松手后平滑吸合
@@ -3179,7 +3188,15 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     cursor: pointer;
   }
 
-  /* Arc 风格横滑磁带频道播放视图（复刻 arcmarumo.com /work/xxx + 强凸透镜弯曲光晕） */
+  .vhs-svg-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Arc 风格横滑磁带频道播放视图（整屏应用 CRT 凸透镜球面置换滤镜 + 球面玻璃高光） */
   .vhs-pj-view {
     position: absolute;
     inset: 0;
@@ -3187,7 +3204,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     max-width: 100%;
     z-index: 5;
     overflow: hidden;
-    perspective: 740px;
+  }
+
+  .vhs-stage.has-barrel-filter .vhs-pj-view {
+    filter: url(#vhsScreenBarrelFilter);
   }
 
   .vhs-pj-view.hidden {
@@ -3222,16 +3242,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     box-shadow:
       inset 0 3px 38px rgba(255, 255, 255, 0.08),
       inset 0 -24px 56px rgba(0, 0, 0, 0.56);
-  }
-
-  .vhs-pj-lens-node {
-    transform-style: preserve-3d;
-    transform: perspective(740px)
-      translate3d(0, calc(var(--lens-ty, 0px) + var(--hover-ty, 0px)), var(--lens-tz, 0px))
-      rotateY(var(--lens-ry, 0deg))
-      rotateZ(var(--lens-rz, 0deg))
-      scale(var(--lens-sc, 1));
-    will-change: transform, opacity;
   }
 
   .vhs-pj-track {
@@ -3359,11 +3369,11 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       inset 0 -18px 34px rgba(0, 0, 0, 0.45);
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.25s ease, --hover-ty 0.25s ease;
+    transition: border-color 0.25s ease, transform 0.25s ease;
   }
   .vhs-pj-media-card:hover {
     border-color: rgba(255, 255, 255, 0.36);
-    --hover-ty: -3px;
+    transform: translateY(-2px);
   }
 
   .vhs-pj-media-stage {
@@ -3446,16 +3456,12 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     text-decoration: none;
     color: inherit;
     cursor: pointer;
-    transform: perspective(720px)
-      translate3d(0, var(--card-hover-ty, 0px), var(--row-tz, 0px))
-      rotateX(var(--row-rx, 0deg))
-      scale(var(--row-sc, 1));
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
   :global(.vhs-pj-track-card:hover) {
     border-color: rgba(255, 255, 255, 0.36);
     background: rgba(255, 255, 255, 0.09);
-    --card-hover-ty: -2px;
+    transform: translateY(-1px);
   }
 
   :global(.vhs-pj-card-head) {
@@ -3513,10 +3519,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-    transform: perspective(720px)
-      translate3d(0, var(--card-hover-ty, 0px), var(--row-tz, 0px))
-      rotateX(var(--row-rx, 0deg))
-      scale(var(--row-sc, 1));
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
   :global(.vhs-pj-related-item:hover),
@@ -3525,7 +3527,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     background: rgba(255, 255, 255, 0.09);
   }
   :global(.vhs-pj-related-item:hover) {
-    --card-hover-ty: -2px;
+    transform: translateY(-1px);
   }
 
   :global(.vhs-pj-rel-code) {
@@ -3578,10 +3580,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     overflow: hidden;
     cursor: pointer;
     box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
   }
   .vhs-pj-next-card:hover {
-    --hover-ty: -6px;
+    transform: translateY(-6px) rotate(-1.5deg);
     border-color: rgba(255, 255, 255, 0.42);
     box-shadow: 0 28px 56px rgba(0, 0, 0, 0.75);
   }
