@@ -160,7 +160,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       <div id="vhsChannelTrack" class="vhs-pj-track">
         <!-- Slide 1: 频道概览与主视觉展框 -->
         <article class="vhs-pj-slide vhs-pj-intro">
-          <div class="vhs-pj-intro-copy">
+          <div class="vhs-pj-intro-copy vhs-pj-lens-node">
             <dl class="vhs-pj-meta">
               <div class="vhs-pj-meta-group">
                 <dt>[CHANNEL]</dt>
@@ -202,7 +202,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           <button
             type="button"
             id="vhsChHeroMedia"
-            class="vhs-pj-media-card"
+            class="vhs-pj-media-card vhs-pj-lens-node"
             data-cursor-label="[FOCUS]"
             aria-label="放大查看角色主视觉"
           >
@@ -216,13 +216,13 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
         <!-- Slide 2: 收录亮点 & 同系列磁带频道切换 -->
         <article class="vhs-pj-slide vhs-pj-details">
-          <div class="vhs-pj-details-col">
+          <div class="vhs-pj-details-col vhs-pj-lens-node">
             <p class="vhs-pj-section-kicker">[01 · TRACKLIST HIGHLIGHTS]</p>
             <h2 id="vhsChTrackHeading" class="vhs-pj-subhead">频道核心收录方向</h2>
             <div id="vhsChHighlights" class="vhs-pj-tracks-grid"></div>
           </div>
 
-          <div class="vhs-pj-details-col">
+          <div class="vhs-pj-details-col vhs-pj-lens-node">
             <p class="vhs-pj-section-kicker">[02 · RELATED TAPES IN SERIES]</p>
             <h2 class="vhs-pj-subhead">同系列精选录像带</h2>
             <div id="vhsChRelated" class="vhs-pj-related-list"></div>
@@ -231,7 +231,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
         <!-- Slide 3: 片尾 [NEXT TAPE] 衔接下一盘磁带 -->
         <article class="vhs-pj-slide vhs-pj-next">
-          <div class="vhs-pj-next-copy">
+          <div class="vhs-pj-next-copy vhs-pj-lens-node">
             <p class="vhs-pj-section-kicker">[NEXT TAPE]</p>
             <h2 id="vhsChNextTitle" class="vhs-pj-next-title">{initialNextTape.title}</h2>
             <p id="vhsChNextSub" class="vhs-pj-next-sub">{initialNextTape.zhTitle}</p>
@@ -241,7 +241,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           <button
             type="button"
             id="vhsChNextCard"
-            class="vhs-pj-next-card"
+            class="vhs-pj-next-card vhs-pj-lens-node"
             data-cursor-label="[PLAY TAPE]"
             aria-label="播放下一盘磁带"
           >
@@ -252,6 +252,8 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
       <!-- 底部 VCR 虚线时间轴进度条 -->
       <div id="vhsTimelineBar" class="vhs-pj-timeline" aria-hidden="true"></div>
+      <!-- 电视机球面凸透镜高光与边缘色散折射罩 -->
+      <div class="vhs-pj-lens-dome" aria-hidden="true"></div>
     </section>
 
     <!-- [FOCUS] 全屏大图灯箱（点击人物展示屏触发，顶部 CLOSE [X]） -->
@@ -336,48 +338,48 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         </linearGradient>
       </defs>
 
-      <!-- 最外层纯黑机壳底框 + 中空显像管弧形视窗（强化球面桶形弧线） -->
+      <!-- 最外层纯黑机壳底框 + 中空显像管弧形视窗（收窄两侧遮挡，确保左右边角与文字完整可见） -->
       <path
         fill="#040507"
         fill-rule="evenodd"
-        d="M0,0 H1440 V900 H0 Z M54,38 Q720,10 1386,38 Q1404,40 1406,58 Q1432,450 1406,842 Q1404,860 1386,862 Q720,890 54,862 Q36,860 34,842 Q8,450 34,58 Q36,40 54,38 Z"
+        d="M0,0 H1440 V900 H0 Z M34,24 Q720,8 1406,24 Q1420,26 1422,42 Q1436,450 1422,858 Q1420,874 1406,876 Q720,892 34,876 Q20,874 18,858 Q4,450 18,42 Q20,26 34,24 Z"
       />
 
       <!-- 上下模塑立体坡面边框 -->
       <path
         fill="url(#tvChassisTop)"
         fill-rule="evenodd"
-        d="M22,12 H1418 V888 H22 Z M54,38 Q720,10 1386,38 Q1404,40 1406,58 Q1432,450 1406,842 Q1404,860 1386,862 Q720,890 54,862 Q36,860 34,842 Q8,450 34,58 Q36,40 54,38 Z"
+        d="M12,10 H1428 V890 H12 Z M34,24 Q720,8 1406,24 Q1420,26 1422,42 Q1436,450 1422,858 Q1420,874 1406,876 Q720,892 34,876 Q20,874 18,858 Q4,450 18,42 Q20,26 34,24 Z"
       />
 
-      <!-- 左右弧形加厚侧翼（营造电视机壳包裹凸面玻璃的厚度感） -->
+      <!-- 左右细窄弧形侧翼（包裹显像管玻璃边角而不挡住画面边缘） -->
       <path
         fill="url(#tvChassisSideL)"
-        d="M14,12 L54,38 Q36,40 34,58 Q8,450 34,842 Q36,860 54,862 L14,888 L0,888 L0,12 Z"
-        opacity="0.92"
+        d="M10,10 L34,24 Q20,26 18,42 Q4,450 18,858 Q20,874 34,876 L10,890 L0,890 L0,10 Z"
+        opacity="0.90"
       />
       <path
         fill="url(#tvChassisSideR)"
-        d="M1426,12 L1386,38 Q1404,40 1406,58 Q1432,450 1406,842 Q1404,860 1386,862 L1426,888 L1440,888 L1440,12 Z"
-        opacity="0.92"
+        d="M1430,10 L1406,24 Q1420,26 1422,42 Q1436,450 1422,858 Q1420,874 1406,876 L1430,890 L1440,890 L1440,10 Z"
+        opacity="0.90"
       />
 
       <!-- 机身四角模塑分模暗线 -->
-      <path stroke="rgba(255,255,255,0.065)" stroke-width="1" fill="none" d="M32,12 V888 M1408,12 V888" />
-      <path stroke="rgba(0,0,0,0.9)" stroke-width="2" fill="none" d="M20,12 H1420 M20,888 H1420" />
+      <path stroke="rgba(255,255,255,0.055)" stroke-width="1" fill="none" d="M16,10 V890 M1424,10 V890" />
+      <path stroke="rgba(0,0,0,0.88)" stroke-width="2" fill="none" d="M12,10 H1428 M12,890 H1428" />
 
       <!-- 玻璃内框高光斜角唇边 + 深凹暗影沟槽 -->
       <path
         fill="none"
-        stroke="rgba(0,0,0,0.96)"
-        stroke-width="10"
-        d="M54,38 Q720,10 1386,38 Q1404,40 1406,58 Q1432,450 1406,842 Q1404,860 1386,862 Q720,890 54,862 Q36,860 34,842 Q8,450 34,58 Q36,40 54,38 Z"
+        stroke="rgba(0,0,0,0.92)"
+        stroke-width="6"
+        d="M34,24 Q720,8 1406,24 Q1420,26 1422,42 Q1436,450 1422,858 Q1420,874 1406,876 Q720,892 34,876 Q20,874 18,858 Q4,450 18,42 Q20,26 34,24 Z"
       />
       <path
         fill="none"
         stroke="url(#tvInnerRimGrad)"
-        stroke-width="2.2"
-        d="M54,37 Q720,9 1386,37 Q1405,39 1407,58 Q1433,450 1407,842 Q1405,861 1386,863 Q720,891 54,863 Q35,861 33,842 Q7,450 33,58 Q35,39 54,37 Z"
+        stroke-width="2"
+        d="M34,23 Q720,7 1406,23 Q1421,25 1423,42 Q1437,450 1423,858 Q1421,875 1406,877 Q720,893 34,877 Q19,875 17,858 Q3,450 17,42 Q19,25 34,23 Z"
       />
     </svg>
 
@@ -1959,6 +1961,49 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       channelCurrentX = 0;
       if (channelTrackEl) channelTrackEl.style.transform = "translate3d(0px, 0px, 0px)";
       syncTimelineTicks();
+      updateChannelLensCurvature();
+    }
+
+    const channelLensNodes = Array.from(channelTrackEl?.querySelectorAll(".vhs-pj-lens-node") || []);
+
+    function updateChannelLensCurvature() {
+      if (!channelViewEl || !channelTrackEl || channelLensNodes.length === 0) return;
+      if (reducedMotion || readerState === "idle") {
+        channelLensNodes.forEach((node) => {
+          node.style.removeProperty("--lens-ry");
+          node.style.removeProperty("--lens-ty");
+          node.style.removeProperty("--lens-tz");
+          node.style.removeProperty("--lens-sc");
+          node.style.opacity = "";
+        });
+        return;
+      }
+
+      const vw = channelViewEl.clientWidth || window.innerWidth;
+      const halfSpan = Math.max(260, vw * 0.56);
+      const viewCenter = vw * 0.5;
+
+      channelLensNodes.forEach((node) => {
+        const slideEl = node.closest(".vhs-pj-slide");
+        const offsetX =
+          slideEl instanceof HTMLElement && node.offsetParent === slideEl
+            ? slideEl.offsetLeft + node.offsetLeft
+            : node.offsetLeft;
+        const nodeCenterX = offsetX + node.offsetWidth * 0.5 - channelCurrentX;
+        const nx = Math.max(-1.35, Math.min(1.35, (nodeCenterX - viewCenter) / halfSpan));
+        const nx2 = nx * nx;
+        const ry = -nx * 14.5;
+        const ty = nx2 * 15;
+        const tz = (1 - Math.min(1, nx2)) * 24;
+        const sc = 1.032 - Math.min(0.085, nx2 * 0.065);
+        const op = Math.max(0.42, 1 - Math.max(0, Math.abs(nx) - 0.72) * 0.65);
+
+        node.style.setProperty("--lens-ry", `${ry.toFixed(2)}deg`);
+        node.style.setProperty("--lens-ty", `${ty.toFixed(2)}px`);
+        node.style.setProperty("--lens-tz", `${tz.toFixed(2)}px`);
+        node.style.setProperty("--lens-sc", sc.toFixed(4));
+        node.style.opacity = op.toFixed(3);
+      });
     }
 
     function openFocusModal() {
@@ -2407,13 +2452,14 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         cursorBadgeEl.style.transform = `translate3d(${curBadgeX.toFixed(1)}px, ${curBadgeY.toFixed(1)}px, 0)`;
       }
 
-      // 频道播放态：横滑阻尼更新 + 时间轴刻度点亮
+      // 频道播放态：横滑阻尼更新 + 时间轴刻度点亮 + CRT 凸透镜球面畸变弯曲
       if (readerState === "open" && channelTrackEl) {
         const maxScroll = getChannelMaxScroll();
         channelTargetX = Math.max(0, Math.min(maxScroll, channelTargetX));
         channelCurrentX += (channelTargetX - channelCurrentX) * Math.min(1, dt * (isChannelDragging ? 20 : 10));
         channelTrackEl.style.transform = `translate3d(${(-channelCurrentX).toFixed(2)}px, 0px, 0px)`;
         syncTimelineTicks();
+        updateChannelLensCurvature();
       }
 
       // 转盘位置：拖拽中即时紧跟，松手后平滑吸合
@@ -2520,7 +2566,6 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     height: 100vh;
     overflow: hidden;
     background: transparent;
-    box-shadow: inset 0 0 0 2.2vh #040507, inset 0 0 0 2.1vw #040507;
     cursor: grab;
     user-select: none;
     touch-action: pan-y;
@@ -2561,8 +2606,8 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     z-index: 1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.48) 78%, rgba(3, 4, 6, 0.90) 100%),
-      linear-gradient(180deg, rgba(6, 8, 12, 0.22) 0%, rgba(6, 8, 12, 0.08) 44%, rgba(5, 6, 9, 0.86) 94%);
+      radial-gradient(ellipse at 50% 42%, rgba(8, 12, 16, 0.08) 0%, rgba(7, 10, 14, 0.42) 82%, rgba(3, 4, 6, 0.72) 100%),
+      linear-gradient(180deg, rgba(6, 8, 12, 0.18) 0%, rgba(6, 8, 12, 0.08) 44%, rgba(5, 6, 9, 0.76) 96%);
   }
 
   /* 复刻 Arc .vhs-loader：#111 深炭底 + 底部 LOADING / 0..100 + 垂直刻度/水平虚线进度条 */
@@ -2698,22 +2743,21 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
   .vhs-crt-bezel {
     position: absolute;
-    inset: 3.4vh 2.8vw;
+    inset: 0;
     z-index: 9;
     pointer-events: none;
-    border-radius: 38px;
     background:
-      radial-gradient(ellipse 76% 62% at 50% 42%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.018) 44%, transparent 66%),
-      radial-gradient(ellipse 88% 84% at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.76) 100%);
-    box-shadow: inset 0 0 64px rgba(0, 0, 0, 0.94);
+      radial-gradient(ellipse 76% 62% at 50% 42%, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 66%),
+      radial-gradient(ellipse 92% 88% at 50% 50%, transparent 66%, rgba(0, 0, 0, 0.54) 100%);
+    box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.68);
   }
 
   /* 顶部 VCR OSD 栏 */
   .vhs-head {
     position: absolute;
-    top: calc(3.6vh + 16px);
-    left: calc(3.2vw + 18px);
-    right: calc(3.2vw + 58px);
+    top: calc(3.2vh + 14px);
+    left: clamp(44px, 4.2vw, 72px);
+    right: clamp(56px, 4.8vw, 84px);
     z-index: 8;
     display: flex;
     align-items: flex-start;
@@ -3082,9 +3126,9 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
   .vhs-foot {
     position: absolute;
-    bottom: calc(3.6vh + 14px);
-    left: calc(3.2vw + 18px);
-    right: calc(3.2vw + 18px);
+    bottom: calc(3.2vh + 14px);
+    left: clamp(44px, 4.2vw, 72px);
+    right: clamp(44px, 4.2vw, 72px);
     z-index: 8;
     display: flex;
     align-items: center;
@@ -3136,7 +3180,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     cursor: pointer;
   }
 
-  /* Arc 风格横滑磁带频道播放视图（复刻 arcmarumo.com /work/xxx） */
+  /* Arc 风格横滑磁带频道播放视图（复刻 arcmarumo.com /work/xxx + 凸透镜弯曲光晕） */
   .vhs-pj-view {
     position: absolute;
     inset: 0;
@@ -3144,10 +3188,45 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     max-width: 100%;
     z-index: 5;
     overflow: hidden;
+    perspective: 1100px;
   }
 
   .vhs-pj-view.hidden {
     display: none;
+  }
+
+  .vhs-pj-lens-dome {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 66% 58% at 50% 45%,
+        rgba(255, 255, 255, 0.065) 0%,
+        rgba(255, 255, 255, 0.022) 38%,
+        rgba(0, 0, 0, 0.14) 74%,
+        rgba(0, 0, 0, 0.46) 100%
+      ),
+      radial-gradient(
+        ellipse 96% 90% at 50% 50%,
+        transparent 68%,
+        rgba(56, 189, 248, 0.045) 86%,
+        rgba(249, 115, 22, 0.04) 94%,
+        rgba(0, 0, 0, 0.38) 100%
+      );
+    box-shadow:
+      inset 0 2px 32px rgba(255, 255, 255, 0.06),
+      inset 0 -18px 46px rgba(0, 0, 0, 0.48);
+  }
+
+  .vhs-pj-lens-node {
+    transform-style: preserve-3d;
+    transform: perspective(1050px)
+      translate3d(0, calc(var(--lens-ty, 0px) + var(--hover-ty, 0px)), var(--lens-tz, 0px))
+      rotateY(var(--lens-ry, 0deg))
+      scale(var(--lens-sc, 1));
+    will-change: transform, opacity;
   }
 
   .vhs-pj-track {
@@ -3158,7 +3237,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     width: max-content;
     display: flex;
     align-items: center;
-    padding: calc(3.6vh + 76px) 5vw calc(3.6vh + 64px);
+    padding: calc(3.6vh + 76px) clamp(52px, 5.2vw, 88px) calc(3.6vh + 64px);
     gap: clamp(32px, 5vw, 84px);
     will-change: transform;
   }
@@ -3264,18 +3343,22 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     flex: 0 0 min(42vw, 480px);
     height: min(56vh, 460px);
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
     background: rgba(12, 15, 20, 0.72);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 24px 48px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -18px 34px rgba(0, 0, 0, 0.45);
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.25s ease, transform 0.25s ease;
+    transition: border-color 0.25s ease, --hover-ty 0.25s ease;
   }
   .vhs-pj-media-card:hover {
     border-color: rgba(255, 255, 255, 0.36);
-    transform: translateY(-2px);
+    --hover-ty: -3px;
   }
 
   .vhs-pj-media-stage {
@@ -3482,11 +3565,12 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     overflow: hidden;
     cursor: pointer;
     box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
   .vhs-pj-next-card:hover {
-    transform: translateY(-6px) rotate(-1.5deg);
+    --hover-ty: -6px;
     border-color: rgba(255, 255, 255, 0.42);
+    box-shadow: 0 28px 56px rgba(0, 0, 0, 0.75);
   }
 
   .vhs-pj-next-canvas {
@@ -3498,9 +3582,9 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   /* 底部 64 格 VCR 进度刻线 */
   .vhs-pj-timeline {
     position: absolute;
-    left: calc(3.2vw + 18px);
-    right: calc(3.2vw + 18px);
-    bottom: calc(3.6vh + 38px);
+    left: clamp(44px, 4.2vw, 72px);
+    right: clamp(44px, 4.2vw, 72px);
+    bottom: calc(3.2vh + 38px);
     height: 12px;
     display: flex;
     align-items: center;
@@ -3645,18 +3729,16 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   @media (max-width: 760px) {
     .vhs-stage {
       height: 100dvh;
-      box-shadow: inset 0 0 0 1.2vh #040507, inset 0 0 0 1.6vw #040507;
     }
 
     .vhs-crt-bezel {
-      inset: 3.2vh 2.4vw;
-      border-radius: 22px;
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
+      inset: 0;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.68);
     }
 
     .vhs-head {
-      top: calc(3.8vh + 8px);
-      left: calc(3.2vw + 12px);
+      top: calc(3vh + 10px);
+      left: 22px;
       right: 54px;
       font-size: 10px;
     }
@@ -3700,9 +3782,9 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     }
 
     .vhs-foot {
-      bottom: calc(3.8vh + 8px);
-      left: calc(3.2vw + 12px);
-      right: calc(3.2vw + 12px);
+      bottom: calc(3vh + 10px);
+      left: 22px;
+      right: 22px;
       font-size: 10px;
     }
 
