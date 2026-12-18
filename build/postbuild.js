@@ -21,11 +21,11 @@ const gtags = {
 updatedIndexHtml = updatedIndexHtml.replaceAll(gtags["moe"], gtags[mode]);
 
 // 非cn场景删除备案信息
-if(mode !== "cn") {
+if (mode !== "cn") {
   const beian = /\<div class="beian".*?浙.*号.*浙.*号.*\<\/div\>/;
-  updatedIndexHtml = updatedIndexHtml.replace(beian, "")
+  updatedIndexHtml = updatedIndexHtml.replace(beian, "");
 }
 
-updatedIndexHtml = updatedIndexHtml.replaceAll("\n", "")
-
+// Keep newlines intact: stripping `\n` globally breaks inline `<script type="module" is:inline>`
+// blocks that contain `//` single-line comments or newline-delimited statements.
 fs.writeFileSync(indexHtmlPath, updatedIndexHtml, "utf-8");
