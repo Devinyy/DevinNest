@@ -2793,12 +2793,16 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
 
   .vhs-logo-inner {
     display: block;
-    transform: translateY(112%);
-    transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+    transform: translateY(calc(100% + 14px));
+    transition:
+      transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.28s ease;
   }
 
   .vhs-stage[data-intro-state="revealing"] .vhs-logo-inner,
   .vhs-stage[data-intro-state="revealed"] .vhs-logo-inner {
+    opacity: 1;
     transform: translateY(0);
   }
 
@@ -2878,6 +2882,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
   .vhs-stage[data-intro-state="loading"] .vhs-foot,
   .vhs-stage[data-intro-state="loading"] .vhs-caption {
     pointer-events: none;
+  }
+
+  .vhs-stage[data-intro-state="loading"] .vhs-head-center {
+    opacity: 0;
   }
 
   .vhs-stage[data-intro-state="revealing"] .vhs-rv-i,
