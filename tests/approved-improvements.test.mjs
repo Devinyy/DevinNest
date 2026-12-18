@@ -161,6 +161,8 @@ test("static build keeps stylesheet URLs on the deployed origin", async () => {
 
   assert.doesNotMatch(postbuild, /\$\{site\}\/\_astro/);
   assert.match(postbuild, /indexHtml/);
+  assert.doesNotMatch(postbuild, /replaceAll\(\s*["']\\n["']\s*,\s*["']["']\s*\)/);
+  assert.doesNotMatch(postbuild, /replace\(\s*\/\\n\/g\s*,\s*["']["']\s*\)/);
 });
 
 test("homepage forest-cover copy stays readable without utility CSS", async () => {
