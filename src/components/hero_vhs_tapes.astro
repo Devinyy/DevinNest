@@ -1825,6 +1825,18 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       }
     }
 
+    function applyVerticalLensCurve(el, idx, total) {
+      if (reducedMotion) return;
+      const half = Math.max(1, (total - 1) * 0.5);
+      const ny = total > 1 ? (idx - (total - 1) * 0.5) / half : 0;
+      const rx = -ny * 10.5;
+      const tz = (1 - ny * ny) * 18 - 10;
+      const sc = 1.03 - ny * ny * 0.06;
+      el.style.setProperty("--row-rx", `${rx.toFixed(2)}deg`);
+      el.style.setProperty("--row-tz", `${tz.toFixed(2)}px`);
+      el.style.setProperty("--row-sc", sc.toFixed(4));
+    }
+
     function renderChannelContent(index) {
       const idx = wrapIndex(index);
       const spec = specs[idx];
@@ -1868,6 +1880,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         highlightEntries.forEach((entry, hIdx) => {
           const card = document.createElement("a");
           card.className = "vhs-pj-track-card";
+          applyVerticalLensCurve(card, hIdx, highlightEntries.length);
           const targetHref = entry.href || spec.href;
           configureChannelLink(card, targetHref);
           card.addEventListener("click", (e) => handleChannelAnchorClick(e, card));
@@ -1893,10 +1906,11 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       if (chRelatedEl) {
         chRelatedEl.replaceChildren();
         const related = specs.filter((item) => item.personaId === spec.personaId).slice(0, 5);
-        related.forEach((rel) => {
+        related.forEach((rel, rIdx) => {
           const link = document.createElement("a");
           const isCurrent = rel.code === spec.code;
           link.className = `vhs-pj-related-item${isCurrent ? " is-current" : ""}`;
+          applyVerticalLensCurve(link, rIdx, related.length);
           configureChannelLink(link, rel.href);
           link.addEventListener("click", (e) => handleChannelAnchorClick(e, link));
 
@@ -1944,6 +1958,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       if (reducedMotion || readerState === "idle") {
         channelLensNodes.forEach((node) => {
           node.style.removeProperty("--lens-ry");
+          node.style.removeProperty("--lens-rz");
           node.style.removeProperty("--lens-ty");
           node.style.removeProperty("--lens-tz");
           node.style.removeProperty("--lens-sc");
@@ -1953,7 +1968,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
       }
 
       const vw = channelViewEl.clientWidth || window.innerWidth;
-      const halfSpan = Math.max(260, vw * 0.56);
+      const halfSpan = Math.max(260, vw * 0.54);
       const viewCenter = vw * 0.5;
 
       channelLensNodes.forEach((node) => {
@@ -1965,13 +1980,15 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
         const nodeCenterX = offsetX + node.offsetWidth * 0.5 - channelCurrentX;
         const nx = Math.max(-1.35, Math.min(1.35, (nodeCenterX - viewCenter) / halfSpan));
         const nx2 = nx * nx;
-        const ry = -nx * 14.5;
-        const ty = nx2 * 15;
-        const tz = (1 - Math.min(1, nx2)) * 24;
-        const sc = 1.032 - Math.min(0.085, nx2 * 0.065);
-        const op = Math.max(0.42, 1 - Math.max(0, Math.abs(nx) - 0.72) * 0.65);
+        const ry = -nx * 26;
+        const rz = -nx * 5.2;
+        const ty = nx2 * 42;
+        const tz = (1 - Math.min(1, nx2)) * 54;
+        const sc = 1.055 - Math.min(0.18, nx2 * 0.14);
+        const op = Math.max(0.38, 1 - Math.max(0, Math.abs(nx) - 0.65) * 0.72);
 
         node.style.setProperty("--lens-ry", `${ry.toFixed(2)}deg`);
+        node.style.setProperty("--lens-rz", `${rz.toFixed(2)}deg`);
         node.style.setProperty("--lens-ty", `${ty.toFixed(2)}px`);
         node.style.setProperty("--lens-tz", `${tz.toFixed(2)}px`);
         node.style.setProperty("--lens-sc", sc.toFixed(4));
@@ -2014,6 +2031,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
           readerState = "open";
           rootEl.setAttribute("data-reader-state", "open");
           syncTimelineTicks();
+          updateChannelLensCurvature();
         },
         () => {
           readerState = "open";
@@ -3161,7 +3179,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     cursor: pointer;
   }
 
-  /* Arc 风格横滑磁带频道播放视图（复刻 arcmarumo.com /work/xxx + 凸透镜弯曲光晕） */
+  /* Arc 风格横滑磁带频道播放视图（复刻 arcmarumo.com /work/xxx + 强凸透镜弯曲光晕） */
   .vhs-pj-view {
     position: absolute;
     inset: 0;
@@ -3169,7 +3187,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     max-width: 100%;
     z-index: 5;
     overflow: hidden;
-    perspective: 1100px;
+    perspective: 740px;
   }
 
   .vhs-pj-view.hidden {
@@ -3183,29 +3201,35 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     pointer-events: none;
     background:
       radial-gradient(
-        ellipse 66% 58% at 50% 45%,
-        rgba(255, 255, 255, 0.065) 0%,
-        rgba(255, 255, 255, 0.022) 38%,
-        rgba(0, 0, 0, 0.14) 74%,
-        rgba(0, 0, 0, 0.46) 100%
+        ellipse 62% 52% at 50% 42%,
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.032) 42%,
+        rgba(0, 0, 0, 0.24) 74%,
+        rgba(0, 0, 0, 0.64) 100%
+      ),
+      radial-gradient(
+        ellipse 88% 34% at 50% 18%,
+        rgba(255, 255, 255, 0.085) 0%,
+        transparent 72%
       ),
       radial-gradient(
         ellipse 96% 90% at 50% 50%,
-        transparent 68%,
-        rgba(56, 189, 248, 0.045) 86%,
-        rgba(249, 115, 22, 0.04) 94%,
-        rgba(0, 0, 0, 0.38) 100%
+        transparent 64%,
+        rgba(56, 189, 248, 0.07) 84%,
+        rgba(249, 115, 22, 0.06) 93%,
+        rgba(0, 0, 0, 0.48) 100%
       );
     box-shadow:
-      inset 0 2px 32px rgba(255, 255, 255, 0.06),
-      inset 0 -18px 46px rgba(0, 0, 0, 0.48);
+      inset 0 3px 38px rgba(255, 255, 255, 0.08),
+      inset 0 -24px 56px rgba(0, 0, 0, 0.56);
   }
 
   .vhs-pj-lens-node {
     transform-style: preserve-3d;
-    transform: perspective(1050px)
+    transform: perspective(740px)
       translate3d(0, calc(var(--lens-ty, 0px) + var(--hover-ty, 0px)), var(--lens-tz, 0px))
       rotateY(var(--lens-ry, 0deg))
+      rotateZ(var(--lens-rz, 0deg))
       scale(var(--lens-sc, 1));
     will-change: transform, opacity;
   }
@@ -3422,12 +3446,16 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     text-decoration: none;
     color: inherit;
     cursor: pointer;
+    transform: perspective(720px)
+      translate3d(0, var(--card-hover-ty, 0px), var(--row-tz, 0px))
+      rotateX(var(--row-rx, 0deg))
+      scale(var(--row-sc, 1));
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
   :global(.vhs-pj-track-card:hover) {
     border-color: rgba(255, 255, 255, 0.36);
     background: rgba(255, 255, 255, 0.09);
-    transform: translateY(-1px);
+    --card-hover-ty: -2px;
   }
 
   :global(.vhs-pj-card-head) {
@@ -3485,6 +3513,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     text-align: left;
     text-decoration: none;
     cursor: pointer;
+    transform: perspective(720px)
+      translate3d(0, var(--card-hover-ty, 0px), var(--row-tz, 0px))
+      rotateX(var(--row-rx, 0deg))
+      scale(var(--row-sc, 1));
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
   :global(.vhs-pj-related-item:hover),
@@ -3493,7 +3525,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     background: rgba(255, 255, 255, 0.09);
   }
   :global(.vhs-pj-related-item:hover) {
-    transform: translateY(-1px);
+    --card-hover-ty: -2px;
   }
 
   :global(.vhs-pj-rel-code) {
