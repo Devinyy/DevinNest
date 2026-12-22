@@ -359,3 +359,18 @@ test("homepage VHS cassette carousel blends forest cover with Three.js cassettes
     assert.ok(assetBytes.byteLength > 1024, `${id}.webp should exist and be non-empty`);
   }
 });
+
+test("homepage locks page scrolling only while CRT intro is loading", async () => {
+  const index = await source("src/pages/index.astro");
+  const hero = await source("src/components/hero_vhs_tapes.astro");
+
+  assert.match(index, /vhs-intro-scroll-lock/);
+  assert.match(index, /__unlockVhsIntroScroll/);
+  assert.match(index, /overflow:\s*hidden\s*!important/);
+  assert.match(index, /prefers-reduced-motion:\s*reduce/);
+  assert.match(index, /location\.hash/);
+  assert.match(index, /setTimeout\(unlock,\s*4500\)/);
+  assert.match(hero, /isIntroLoading/);
+  assert.match(hero, /unlockIntroScroll\(\)/);
+  assert.match(hero, /\.vhs-stage\[data-intro-state="loading"\]\s*\{[\s\S]*touch-action:\s*none;/);
+});

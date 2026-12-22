@@ -1637,14 +1637,24 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     }
 
     // 4.5 开屏 CRT Loader 进度推进（0..100）与退场后的电视 HUD / 磁带缓动揭示
+    const unlockIntroScroll = () => {
+      if (typeof window.__unlockVhsIntroScroll === "function") {
+        window.__unlockVhsIntroScroll();
+      } else {
+        document.documentElement.classList.remove("vhs-intro-scroll-lock");
+      }
+    };
+    const isIntroLoading = () => rootEl.getAttribute("data-intro-state") === "loading";
+    const skipIntro = reducedMotion || window.scrollY > 8;
     let introAssetsReady = false;
     let introRevealStart = 0;
-    let introCompleted = reducedMotion;
+    let introCompleted = skipIntro;
 
-    if (reducedMotion) {
+    if (skipIntro) {
       rootEl.setAttribute("data-intro-state", "revealed");
       loaderEl?.classList.add("is-out", "is-gone");
       introRevealStart = performance.now() - 4000;
+      unlockIntroScroll();
     } else {
       const loaderStartMs = performance.now();
       const MIN_LOADER_MS = 1650;
@@ -1683,6 +1693,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
             loaderEl?.classList.add("is-out");
             rootEl.setAttribute("data-intro-state", "revealing");
             introRevealStart = performance.now();
+            unlockIntroScroll();
             setTimeout(() => {
               loaderEl?.classList.add("is-gone");
             }, 520);
@@ -2217,7 +2228,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     }
 
     rootEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || isIntroLoading()) return;
       suppressNextClick = false;
       const target = e.target instanceof HTMLElement ? e.target : null;
 
@@ -2320,6 +2331,7 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     });
 
     rootEl.addEventListener("click", (e) => {
+      if (isIntroLoading()) return;
       if (suppressNextClick) {
         suppressNextClick = false;
         return;
@@ -2348,6 +2360,10 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     rootEl.addEventListener(
       "wheel",
       (e) => {
+        if (isIntroLoading()) {
+          e.preventDefault();
+          return;
+        }
         if (window.scrollY > 8) return;
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         if (Math.abs(delta) < 1) return;
@@ -2570,6 +2586,11 @@ const initialCapTags = `${initialPersona.badge.split("&")[0].trim().toUpperCase(
     user-select: none;
     touch-action: pan-y;
     font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", "Noto Sans SC", monospace;
+  }
+
+  .vhs-stage[data-intro-state="loading"] {
+    cursor: progress;
+    touch-action: none;
   }
 
   .vhs-stage.tape-over {

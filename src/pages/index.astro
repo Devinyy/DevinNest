@@ -53,6 +53,72 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Libre+Caslon+Display&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var reduced =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var hasHash = Boolean(window.location.hash && window.location.hash.length > 1);
+        var locked = false;
+        var fallbackTimer = null;
+        var scrollKeys = {
+          " ": true,
+          Spacebar: true,
+          ArrowUp: true,
+          ArrowDown: true,
+          PageUp: true,
+          PageDown: true,
+          Home: true,
+          End: true,
+        };
+
+        function preventScrollEvent(e) {
+          if (!locked) return;
+          e.preventDefault();
+        }
+
+        function preventScrollKey(e) {
+          if (!locked || !scrollKeys[e.key]) return;
+          var target = e.target;
+          if (
+            target &&
+            target instanceof HTMLElement &&
+            (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+          ) {
+            return;
+          }
+          e.preventDefault();
+        }
+
+        function unlock() {
+          if (!locked && !root.classList.contains("vhs-intro-scroll-lock")) return;
+          locked = false;
+          root.classList.remove("vhs-intro-scroll-lock");
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
+          window.removeEventListener("wheel", preventScrollEvent);
+          window.removeEventListener("touchmove", preventScrollEvent);
+          window.removeEventListener("keydown", preventScrollKey);
+          window.removeEventListener("hashchange", unlock);
+          window.removeEventListener("pagehide", unlock);
+        }
+
+        window.__unlockVhsIntroScroll = unlock;
+
+        if (!reduced && !hasHash && window.scrollY <= 8) {
+          locked = true;
+          root.classList.add("vhs-intro-scroll-lock");
+          window.addEventListener("wheel", preventScrollEvent, { passive: false });
+          window.addEventListener("touchmove", preventScrollEvent, { passive: false });
+          window.addEventListener("keydown", preventScrollKey);
+          window.addEventListener("hashchange", unlock, { once: true });
+          window.addEventListener("pagehide", unlock, { once: true });
+          fallbackTimer = setTimeout(unlock, 4500);
+        }
+      })();
+    </script>
     <script type="importmap">
       {
         "imports": {
@@ -75,9 +141,20 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
       }
 
       /* Keep the viewport shell stable even when the shared utility stylesheet is unavailable. */
+      html {
+        scrollbar-gutter: stable;
+      }
+
       html,
       body {
         margin: 0;
+      }
+
+      html.vhs-intro-scroll-lock,
+      html.vhs-intro-scroll-lock body {
+        overflow: hidden !important;
+        overscroll-behavior-y: none;
+        touch-action: none;
       }
 
       body {
@@ -241,6 +318,7 @@ const socialImageUrl = new URL("/icons/introduction.png", siteUrl).toString();
           const arrowWrap = document.querySelector('.arrow-down-wrap');
           if (!arrowWrap) return;
           function doScroll() {
+            if (document.documentElement.classList.contains('vhs-intro-scroll-lock')) return;
             const viewport = window.innerHeight;
             const target = viewport;
             window.scrollTo({ top: target, behavior: 'smooth' });
